@@ -57,6 +57,8 @@ export interface UserProfile {
   streak: number;
   totalPoints: number;
   lastCheckIn: string;
+  spendingStyle: 'conservative' | 'balanced' | 'free' | '';
+  financialGoals: string[];
 }
 
 // ── Defaults ───────────────────────────────────────────────────────────────
@@ -68,6 +70,8 @@ const DEFAULT_USER: UserProfile = {
   streak: 0,
   totalPoints: 145,
   lastCheckIn: '',
+  spendingStyle: '',
+  financialGoals: [],
 };
 
 const DEFAULT_COMMITMENTS: Commitment[] = [
@@ -286,7 +290,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [userProfile, commitments, tasks, rewards, budgetCategories, isLoading]);
 
-  const completeOnboarding = useCallback((name: string, monthlyIncome: number) => {
+  const completeOnboarding = useCallback((
+    name: string,
+    monthlyIncome: number,
+    spendingStyle: 'conservative' | 'balanced' | 'free' = 'balanced',
+    financialGoals: string[] = [],
+  ) => {
     setUserProfile(prev => ({
       ...prev,
       name,
@@ -294,6 +303,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setupComplete: true,
       lastCheckIn: new Date().toDateString(),
       streak: 1,
+      spendingStyle,
+      financialGoals,
     }));
     setCommitments(DEFAULT_COMMITMENTS);
     setBudgetCategories(buildBudget(monthlyIncome));

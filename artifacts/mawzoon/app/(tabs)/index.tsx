@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Animated,
   Platform,
@@ -14,21 +14,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/context/AppContext';
 import { useColors } from '@/hooks/useColors';
-
-const FILTERS = ['الكل', 'يومي', 'شهري', 'سنوي'];
-
-// Height of the custom top tab bar (pills + padding)
-const TOP_TAB_BAR_H = 54;
+import { GLASS_NAV_HEIGHT } from './_layout';
 
 export default function HomeScreen() {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const colors  = useColors();
+  const insets  = useSafeAreaInsets();
+  const router  = useRouter();
   const { userProfile, commitments, budgetCategories, checkInToday } = useApp();
-  const [activeFilter, setActiveFilter] = useState(0);
 
   // Animated bottom action bar
-  const btnAnim   = useRef(new Animated.Value(120)).current;
+  const btnAnim    = useRef(new Animated.Value(120)).current;
   const btnOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -37,69 +32,64 @@ export default function HomeScreen() {
       return;
     }
     checkInToday();
-    // Slide up buttons after a short delay
     setTimeout(() => {
       Animated.parallel([
         Animated.spring(btnAnim, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 60,
-          friction: 10,
+          toValue: 0, useNativeDriver: true, tension: 60, friction: 10,
         }),
         Animated.timing(btnOpacity, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
+          toValue: 1, duration: 400, useNativeDriver: true,
         }),
       ]).start();
-    }, 600);
+    }, 500);
   }, [userProfile.setupComplete]);
 
-  const totalBudget = budgetCategories.reduce((s, c) => s + c.allocated, 0);
-  const totalSpent  = budgetCategories.reduce((s, c) => s + c.spent, 0);
-  const remaining   = Math.max(totalBudget - totalSpent, 0);
-  const spentPct    = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
-
+  // Derived data
+  const totalBudget       = budgetCategories.reduce((s, c) => s + c.allocated, 0);
+  const totalSpent        = budgetCategories.reduce((s, c) => s + c.spent, 0);
+  const remaining         = Math.max(totalBudget - totalSpent, 0);
+  const spentPct          = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
   const totalInstallments = commitments.reduce((s, c) => s + c.amount, 0);
-  const savings = Math.round(totalBudget * 0.1);
+  const savings           = Math.round(userProfile.monthlyIncome * 0.1);
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'صباح الخير!' : hour < 18 ? 'مساء الخير!' : 'مساء النور!';
+  const hour        = new Date().getHours();
+  const greeting    = hour < 12 ? 'صباح الخير!' : hour < 18 ? 'مساء الخير!' : 'مساء النور!';
   const displayName = userProfile.name || 'مستخدم';
 
-  // Cards config
   const cards = [
-    {
-      id: 'budget',
-      gradient: ['#d8673d', '#c04a25'] as [string, string],
-      title: 'الميزانية الحالية',
-      value: `${remaining.toLocaleString('ar-SA')} ريال`,
-      sub: 'اضغط للمزيد',
-    },
-    {
-      id: 'savings',
-      gradient: ['#a3b565', '#8a9f4a'] as [string, string],
-      title: 'الادخار الشهري',
-      value: `${savings.toLocaleString('ar-SA')} ريال`,
-      sub: 'اضغط للمزيد',
-    },
     {
       id: 'installments',
       gradient: ['#3d3d7a', '#212145'] as [string, string],
       title: 'إجمالي الأقساط',
-      value: `${totalInstallments.toLocaleString('ar-SA')} ريال`,
-      sub: 'اضغط للمزيد',
+      value: totalInstallments.toLocaleString('en-US'),
+      sub: 'ريال شهرياً',
+    },
+    {
+      id: 'budget',
+      gradient: ['#d8673d', '#c04a25'] as [string, string],
+      title: 'الميزانية المتبقية',
+      value: remaining.toLocaleString('en-US'),
+      sub: 'ريال متاح',
+    },
+    {
+      id: 'savings',
+      gradient: ['#a3b565', '#8a9f4a'] as [string, string],
+      title: 'المدخرات المقترحة',
+      value: savings.toLocaleString('en-US'),
+      sub: 'ريال هذا الشهر',
     },
   ];
 
-  // Parent layout already places content below the nav bar — just add breathing room
-  const paddingTop = 16;
-  const paddingBottom = insets.bottom + 110;
+  // How much space to leave below content for glass nav + action bar
+  const navPad = insets.bottom + GLASS_NAV_HEIGHT + 90;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop, paddingBottom }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 20, paddingBottom: navPad },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Header ── */}
@@ -117,42 +107,13 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* ── Filter tabs ── */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-          style={styles.filterScroll}
-        >
-          {FILTERS.map((f, i) => (
-            <TouchableOpacity
-              key={f}
-              onPress={() => setActiveFilter(i)}
-              style={[
-                styles.filterTab,
-                i === activeFilter && { backgroundColor: colors.secondary },
-              ]}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  { color: i === activeFilter ? '#ffffff' : colors.mutedForeground },
-                ]}
-              >
-                {f}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
         {/* ── Colorful card carousel ── */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.cardsRow}
           decelerationRate="fast"
-          snapToInterval={272}
+          snapToInterval={268}
           snapToAlignment="start"
           style={styles.cardsScroll}
         >
@@ -164,7 +125,6 @@ export default function HomeScreen() {
                 end={{ x: 1, y: 1 }}
                 style={styles.card}
               >
-                {/* Decorative blob */}
                 <View style={styles.cardBlob} />
                 <TouchableOpacity style={styles.cardArrow} activeOpacity={0.7}>
                   <Ionicons name="arrow-up" size={14} color="#212145" />
@@ -200,36 +160,30 @@ export default function HomeScreen() {
 
         {/* ── Stat tiles ── */}
         <View style={styles.tilesRow}>
-          <View style={[styles.tile, { backgroundColor: colors.lavender }]}>
+          <View style={[styles.tile, { backgroundColor: '#ede9f8' }]}>
             <Text style={[styles.tileValue, { color: colors.secondary }]}>
-              {userProfile.streak}
-            </Text>
-            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
-              أيام متتالية
-            </Text>
-          </View>
-          <View style={[styles.tile, { backgroundColor: colors.greenLight }]}>
-            <Text style={[styles.tileValue, { color: colors.green }]}>
-              {userProfile.totalPoints}
-            </Text>
-            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
-              النقاط
-            </Text>
-          </View>
-          <View style={[styles.tile, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.tileValue, { color: colors.primary }]}>
               {commitments.length}
             </Text>
-            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
-              التزامات
+            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>التزامات</Text>
+          </View>
+          <View style={[styles.tile, { backgroundColor: '#e8f4e4' }]}>
+            <Text style={[styles.tileValue, { color: '#a3b565' }]}>
+              {userProfile.totalPoints}
             </Text>
+            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>النقاط</Text>
+          </View>
+          <View style={[styles.tile, { backgroundColor: '#fff0eb' }]}>
+            <Text style={[styles.tileValue, { color: colors.primary }]}>
+              {userProfile.streak}
+            </Text>
+            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>أيام متتالية</Text>
           </View>
         </View>
 
         {/* ── Budget categories ── */}
         {budgetCategories.length > 0 && (
           <View style={[styles.categoriesCard, { backgroundColor: colors.card }]}>
-            <Text style={[styles.cardSectionTitle, { color: colors.secondary }]}>
+            <Text style={[styles.sectionTitle, { color: colors.secondary }]}>
               تفاصيل الميزانية
             </Text>
             {budgetCategories.map((cat, idx) => {
@@ -247,10 +201,10 @@ export default function HomeScreen() {
                   <View style={styles.catRow}>
                     <View style={styles.catAmounts}>
                       <Text style={[styles.catSpent, { color: colors.secondary }]}>
-                        {cat.spent.toLocaleString('ar-SA')}
+                        {cat.spent.toLocaleString('en-US')}
                       </Text>
                       <Text style={[styles.catTotal, { color: colors.mutedForeground }]}>
-                        /{cat.allocated.toLocaleString('ar-SA')}
+                        /{cat.allocated.toLocaleString('en-US')}
                       </Text>
                     </View>
                     <View style={styles.catInfo}>
@@ -282,7 +236,7 @@ export default function HomeScreen() {
         style={[
           styles.floatingBar,
           {
-            paddingBottom: insets.bottom + 12,
+            bottom: insets.bottom + GLASS_NAV_HEIGHT + 8,
             transform: [{ translateY: btnAnim }],
             opacity: btnOpacity,
           },
@@ -290,16 +244,10 @@ export default function HomeScreen() {
         pointerEvents="box-none"
       >
         <View style={styles.floatingBarInner}>
-          <TouchableOpacity
-            style={[styles.floatBtn, styles.floatBtnPrimary]}
-            activeOpacity={0.85}
-          >
+          <TouchableOpacity style={[styles.floatBtn, styles.floatBtnPrimary]} activeOpacity={0.85}>
             <Text style={styles.floatBtnPrimaryText}>+ إضافة التزام</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.floatBtn, styles.floatBtnSecondary]}
-            activeOpacity={0.85}
-          >
+          <TouchableOpacity style={[styles.floatBtn, styles.floatBtnSecondary]} activeOpacity={0.85}>
             <Text style={[styles.floatBtnSecondaryText, { color: colors.secondary }]}>
               عرض التقرير
             </Text>
@@ -314,12 +262,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 18 },
 
-  // Header
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 18,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bell: {
@@ -335,104 +282,67 @@ const styles = StyleSheet.create({
   avatarText: { color: '#ffffff', fontSize: 15, fontFamily: 'Inter_700Bold' },
   greeting: { fontSize: 16, fontFamily: 'Inter_600SemiBold', textAlign: 'right' },
 
-  // Filter tabs
-  filterScroll: { marginBottom: 16 },
-  filterRow: { flexDirection: 'row-reverse', gap: 8, paddingRight: 2 },
-  filterTab: {
-    paddingHorizontal: 18, paddingVertical: 7,
-    borderRadius: 20, backgroundColor: '#e8e6e0',
-  },
-  filterText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
-
-  // Card carousel
   cardsScroll: { marginBottom: 20, marginHorizontal: -18 },
-  cardsRow: {
-    flexDirection: 'row-reverse',
-    paddingHorizontal: 18,
-    gap: 12,
-  },
+  cardsRow: { flexDirection: 'row-reverse', paddingHorizontal: 18, gap: 12 },
   cardTouch: {},
   card: {
-    width: 256,
-    height: 168,
-    borderRadius: 22,
-    padding: 20,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
+    width: 252, height: 162,
+    borderRadius: 22, padding: 20,
+    justifyContent: 'flex-end', overflow: 'hidden',
   },
   cardBlob: {
     position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255,255,255,0.13)',
-    right: -30,
-    top: -30,
+    width: 130, height: 130, borderRadius: 65,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    right: -25, top: -25,
   },
   cardArrow: {
-    position: 'absolute',
-    top: 16, left: 16,
-    width: 30, height: 30,
-    borderRadius: 15,
+    position: 'absolute', top: 16, left: 16,
+    width: 30, height: 30, borderRadius: 15,
     backgroundColor: 'rgba(255,255,255,0.85)',
     alignItems: 'center', justifyContent: 'center',
   },
   cardTitle: {
-    fontSize: 12,
-    fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.8)',
-    textAlign: 'right',
-    marginBottom: 4,
+    fontSize: 11, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.8)', textAlign: 'right', marginBottom: 4,
   },
   cardValue: {
-    fontSize: 26,
-    fontFamily: 'Inter_700Bold',
-    color: '#ffffff',
-    textAlign: 'right',
+    fontSize: 28, fontFamily: 'Inter_700Bold',
+    color: '#ffffff', textAlign: 'right',
   },
   cardSub: {
-    fontSize: 11,
-    fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.65)',
-    textAlign: 'right',
-    marginTop: 2,
+    fontSize: 11, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.65)', textAlign: 'right', marginTop: 2,
   },
 
-  // Progress
-  progressSection: { marginBottom: 18, gap: 8 },
+  progressSection: { marginBottom: 16, gap: 8 },
   progressHeader: {
     flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    justifyContent: 'space-between', alignItems: 'center',
   },
   progressLabel: { fontSize: 12, fontFamily: 'Inter_400Regular' },
   progressPct: { fontSize: 14, fontFamily: 'Inter_700Bold' },
   progressTrack: { height: 10, borderRadius: 6, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 6 },
 
-  // Tiles
   tilesRow: { flexDirection: 'row-reverse', gap: 10, marginBottom: 18 },
   tile: { flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
-  tileValue: { fontSize: 16, fontFamily: 'Inter_700Bold', textAlign: 'center' },
+  tileValue: { fontSize: 18, fontFamily: 'Inter_700Bold', textAlign: 'center' },
   tileLabel: { fontSize: 10, fontFamily: 'Inter_400Regular', textAlign: 'center' },
 
-  // Categories card
   categoriesCard: {
     borderRadius: 20, padding: 18,
     shadowColor: 'rgba(33,33,69,0.08)',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 1, shadowRadius: 8, elevation: 3,
   },
-  cardSectionTitle: {
-    fontSize: 15, fontFamily: 'Inter_700Bold',
-    textAlign: 'right', marginBottom: 14,
+  sectionTitle: {
+    fontSize: 15, fontFamily: 'Inter_700Bold', textAlign: 'right', marginBottom: 14,
   },
   divider: { height: 1, marginVertical: 10 },
   catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', gap: 12,
   },
   catInfo: { flex: 1, alignItems: 'flex-end', gap: 5 },
   catName: { fontSize: 13, fontFamily: 'Inter_500Medium', textAlign: 'right' },
@@ -442,39 +352,23 @@ const styles = StyleSheet.create({
   catSpent: { fontSize: 13, fontFamily: 'Inter_700Bold' },
   catTotal: { fontSize: 11, fontFamily: 'Inter_400Regular' },
 
-  // Floating action bar
   floatingBar: {
     position: 'absolute',
-    bottom: 0, left: 0, right: 0,
+    left: 0, right: 0,
     paddingHorizontal: 18,
-    paddingTop: 12,
-    backgroundColor: 'transparent',
   },
   floatingBarInner: {
     flexDirection: 'row-reverse',
     gap: 10,
-    backgroundColor: 'rgba(240,240,240,0.85)',
-    borderRadius: 20,
-    padding: 10,
-    // blur-like shadow
+    backgroundColor: 'rgba(240,240,240,0.9)',
+    borderRadius: 20, padding: 10,
     shadowColor: '#212145',
     shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 10,
+    shadowOpacity: 0.08, shadowRadius: 16, elevation: 10,
   },
-  floatBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
+  floatBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
   floatBtnPrimary: { backgroundColor: '#d8673d' },
   floatBtnSecondary: { backgroundColor: '#ffffff' },
-  floatBtnPrimaryText: {
-    fontSize: 14, fontFamily: 'Inter_700Bold', color: '#ffffff',
-  },
-  floatBtnSecondaryText: {
-    fontSize: 14, fontFamily: 'Inter_700Bold',
-  },
+  floatBtnPrimaryText: { fontSize: 14, fontFamily: 'Inter_700Bold', color: '#ffffff' },
+  floatBtnSecondaryText: { fontSize: 14, fontFamily: 'Inter_700Bold' },
 });
