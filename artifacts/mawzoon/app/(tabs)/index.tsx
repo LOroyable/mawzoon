@@ -92,8 +92,9 @@ export default function HomeScreen() {
     },
   ];
 
-  const paddingTop = insets.top + TOP_TAB_BAR_H + (Platform.OS === 'web' ? 20 : 16);
-  const paddingBottom = insets.bottom + 180;
+  // Parent layout already places content below the nav bar — just add breathing room
+  const paddingTop = 16;
+  const paddingBottom = insets.bottom + 110;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>

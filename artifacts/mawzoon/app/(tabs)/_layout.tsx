@@ -62,12 +62,8 @@ function CustomTopNavLayout() {
   return (
     <View style={[styles.root, { backgroundColor: '#f0f0f0' }]}>
       {/* ── Top nav bar ── */}
-      <View style={[styles.navBar, { paddingTop: insets.top + 10 }]}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.navScrollContent}
-        >
+      <View style={[styles.navBar, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.navRow}>
           {TABS.map(tab => {
             const isActive = activeTab === tab.name;
             return (
@@ -85,7 +81,7 @@ function CustomTopNavLayout() {
                   <SymbolView
                     name={tab.sfSymbol}
                     tintColor={isActive ? '#ffffff' : '#6a6a7a'}
-                    size={14}
+                    size={13}
                     style={styles.navIcon}
                   />
                 ) : (
@@ -97,7 +93,7 @@ function CustomTopNavLayout() {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
       </View>
 
       {/* ── Screen content ── */}
@@ -132,29 +128,31 @@ const styles = StyleSheet.create({
 
   navBar: {
     backgroundColor: '#f0f0f0',
-    paddingBottom: 10,
+    paddingBottom: 8,
     zIndex: 10,
   },
-  navScrollContent: {
+  navRow: {
     flexDirection: 'row-reverse',
-    paddingHorizontal: 16,
-    gap: 8,
+    paddingHorizontal: 12,
+    gap: 6,
   },
   navPill: {
+    flex: 1,
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     borderRadius: 20,
     backgroundColor: '#e2e0da',
   },
   navPillActive: {
     backgroundColor: '#212145',
   },
-  navIcon: { marginLeft: 2 },
+  navIcon: {},
   navLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: 'Inter_500Medium',
     color: '#6a6a7a',
   },
