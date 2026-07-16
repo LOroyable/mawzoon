@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SeasonalBanner } from '@/components/SeasonalBanner';
 import { useApp } from '@/context/AppContext';
 import { GLASS_NAV_HEIGHT } from './_layout';
 
@@ -162,6 +163,9 @@ export default function HomeScreen() {
             <Text style={styles.tileLabel}>أيام متتالية</Text>
           </View>
         </View>
+
+        {/* ── Seasonal banner ──────────────────────────────────────────── */}
+        <SeasonalBanner />
 
         {/* ── AI Advisor widget ────────────────────────────────────────── */}
         <TouchableOpacity onPress={() => router.push('/(tabs)/advisor' as any)} activeOpacity={0.88}>
