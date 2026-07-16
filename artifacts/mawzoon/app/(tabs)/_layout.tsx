@@ -3,23 +3,21 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs';
 import React from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// ── Shared nav height consumed by every tab screen ────────────────────────
-export const GLASS_NAV_HEIGHT = 60;
+export const GLASS_NAV_HEIGHT = 56;
 
-// ── Tab config ────────────────────────────────────────────────────────────
 export const TABS = [
-  { name: 'index',       label: 'الرئيسية',   sf: 'house'                              },
-  { name: 'commitments', label: 'الالتزامات', sf: 'list.bullet.rectangle'              },
-  { name: 'advisor',     label: 'المستشار',   sf: 'bubble.left.and.text.bubble.right'  },
-  { name: 'analysis',    label: 'التحليل',    sf: 'chart.bar.xaxis'                    },
-  { name: 'tasks',       label: 'النقاط',     sf: 'star.circle'                        },
-  { name: 'rewards',     label: 'المكافآت',   sf: 'gift'                               },
+  { name: 'index',       label: 'الرئيسية'   },
+  { name: 'commitments', label: 'الالتزامات' },
+  { name: 'advisor',     label: 'المستشار'   },
+  { name: 'analysis',    label: 'التحليل'    },
+  { name: 'tasks',       label: 'النقاط'     },
+  { name: 'rewards',     label: 'المكافآت'   },
 ];
 
-// ── Native (Liquid Glass / iOS 26+) ──────────────────────────────────────
+// Only on real iOS 26+ device — never web/Android
 function NativeTabLayout() {
   return (
     <NativeTabs>
@@ -51,13 +49,12 @@ function NativeTabLayout() {
   );
 }
 
-// ── Glass bottom nav layout ───────────────────────────────────────────────
 function GlassNavLayout() {
-  const insets   = useSafeAreaInsets();
-  const router   = useRouter();
-  const segments = useSegments();
+  const insets    = useSafeAreaInsets();
+  const router    = useRouter();
+  const segments  = useSegments();
   const activeTab = (segments[1] as string | undefined) ?? 'index';
-  const isIOS = Platform.OS === 'ios';
+  const isIOS     = Platform.OS === 'ios';
 
   const navBottomPad = insets.bottom + 6;
   const navTotalH    = GLASS_NAV_HEIGHT + navBottomPad;
@@ -66,19 +63,14 @@ function GlassNavLayout() {
     <View style={styles.root}>
       <Slot />
 
-      {/* Floating glass nav – horizontally scrollable */}
+      {/* All 6 tabs always visible — each takes equal flex width */}
       <BlurView
         intensity={isIOS ? 72 : 55}
         tint="light"
         style={[styles.glass, { paddingBottom: navBottomPad, height: navTotalH }]}
         experimentalBlurMethod={isIOS ? 'dimezisBlurView' : undefined}
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.navRow}
-          style={styles.navScroll}
-        >
+        <View style={styles.navRow}>
           {TABS.map(tab => {
             const isActive = activeTab === tab.name;
             return (
@@ -93,28 +85,26 @@ function GlassNavLayout() {
                 style={styles.navItem}
               >
                 <View style={[styles.pill, isActive && styles.pillActive]}>
-                  <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>
+                  <Text style={[styles.navLabel, isActive && styles.navLabelActive]} numberOfLines={1}>
                     {tab.label}
                   </Text>
                 </View>
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
       </BlurView>
     </View>
   );
 }
 
-// ── Root ──────────────────────────────────────────────────────────────────
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) return <NativeTabLayout />;
+  if (Platform.OS === 'ios' && isLiquidGlassAvailable()) return <NativeTabLayout />;
   return <GlassNavLayout />;
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f0f0f0' },
+  root: { flex: 1, backgroundColor: '#f7f5f0' },
 
   glass: {
     position: 'absolute',
@@ -129,37 +119,33 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  navScroll: {
-    flex: 1,
-  },
-
   navRow: {
-    flexDirection: 'row',
+    flex: 1,
+    flexDirection: 'row-reverse',   // RTL: الرئيسية on the right
     alignItems: 'center',
-    paddingHorizontal: 10,
-    gap: 6,
-    minWidth: '100%',
-    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
 
   navItem: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
   },
 
   pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 18,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+    borderRadius: 14,
     alignItems: 'center',
+    width: '100%',
   },
-  pillActive: {
-    backgroundColor: '#212145',
-  },
+  pillActive: { backgroundColor: '#212145' },
 
   navLabel: {
-    fontSize: 13,
+    fontSize: 11,
     fontFamily: 'Inter_500Medium',
     color: '#6a6a7a',
+    textAlign: 'center',
   },
   navLabelActive: {
     color: '#ffffff',
