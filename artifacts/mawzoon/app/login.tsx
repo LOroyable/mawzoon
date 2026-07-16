@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -35,11 +34,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={['#faf7f2', '#f5eedf', '#f0e8d4']}
-      locations={[0, 0.5, 1]}
-      style={styles.gradient}
-    >
+    <View style={styles.gradient}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -134,12 +129,12 @@ export default function LoginScreen() {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  gradient: { flex: 1 },
+  gradient: { flex: 1, backgroundColor: '#f0f0f0' },
   flex: { flex: 1 },
   container: {
     flex: 1,
