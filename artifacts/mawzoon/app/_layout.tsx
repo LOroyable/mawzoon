@@ -26,9 +26,9 @@ function RootLayoutNav() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuth = segments[0] === 'login';
+    const inAuth = segments[0] === 'login' || segments[0] === 'onboarding';
     if (!userProfile.setupComplete && !inAuth) {
-      router.replace('/login');
+      router.replace('/onboarding');
     } else if (userProfile.setupComplete && inAuth) {
       router.replace('/(tabs)');
     }
