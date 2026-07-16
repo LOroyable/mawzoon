@@ -1,0 +1,23 @@
+kind = "mobile"
+previewPath = "/"
+title = "Mawzoon - موزون"
+version = "1.0.0"
+id = "artifacts/mawzoon"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 26227
+
+[services.development]
+run = "pnpm --filter @workspace/mawzoon run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mawzoon", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/mawzoon", "run", "serve" ]
+
+[services.env]
+PORT = "26227"
+BASE_PATH = "/"
