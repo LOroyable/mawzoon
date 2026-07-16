@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MawzoonLogo } from '@/components/MawzoonLogo';
-import { useApp } from '@/context/AppContext';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -26,11 +25,10 @@ export default function LoginScreen() {
 
   const handleLogin = () => {
     setLoading(true);
-    // Demo: skip real auth, just complete setup
     setTimeout(() => {
-      completeOnboarding('مستخدم موزون', 8000);
-      router.replace('/(tabs)');
-    }, 900);
+      setLoading(false);
+      router.replace('/ai-setup');
+    }, 600);
   };
 
   return (

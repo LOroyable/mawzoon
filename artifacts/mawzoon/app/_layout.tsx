@@ -26,7 +26,7 @@ function RootLayoutNav() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuth = segments[0] === 'login' || segments[0] === 'onboarding';
+    const inAuth = segments[0] === 'login' || segments[0] === 'onboarding' || segments[0] === 'ai-setup';
     if (!userProfile.setupComplete && !inAuth) {
       router.replace('/onboarding');
     } else if (userProfile.setupComplete && inAuth) {
@@ -44,6 +44,10 @@ function RootLayoutNav() {
       <Stack.Screen
         name="onboarding"
         options={{ headerShown: false, animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="ai-setup"
+        options={{ headerShown: false, animation: 'slide_from_right' }}
       />
     </Stack>
   );
