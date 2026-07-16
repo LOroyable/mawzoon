@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TaskCard } from '@/components/TaskCard';
 import { useApp } from '@/context/AppContext';
 import { useColors } from '@/hooks/useColors';
+import { GLASS_NAV_HEIGHT } from './_layout';
 
 export default function TasksScreen() {
   const colors = useColors();
@@ -27,8 +28,8 @@ export default function TasksScreen() {
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top + (Platform.OS === 'web' ? 67 : 16),
-          paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 100),
+          paddingTop: insets.top + 20,
+          paddingBottom: insets.bottom + GLASS_NAV_HEIGHT + 24,
         },
       ]}
       showsVerticalScrollIndicator={false}

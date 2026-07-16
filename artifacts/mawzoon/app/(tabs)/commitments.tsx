@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommitmentCard } from '@/components/CommitmentCard';
 import { useApp, type CommitmentCategory } from '@/context/AppContext';
 import { useColors } from '@/hooks/useColors';
+import { GLASS_NAV_HEIGHT } from './_layout';
 
 const CATEGORIES = [
   { key: 'tabby' as CommitmentCategory, label: 'تابي' },
@@ -82,8 +83,8 @@ export default function CommitmentsScreen() {
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + (Platform.OS === 'web' ? 67 : 16),
-            paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 100),
+            paddingTop: insets.top + 20,
+            paddingBottom: insets.bottom + GLASS_NAV_HEIGHT + 24,
           },
         ]}
         showsVerticalScrollIndicator={false}
