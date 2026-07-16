@@ -26,10 +26,10 @@ function RootLayoutNav() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inOnboarding = segments[0] === 'onboarding';
-    if (!userProfile.setupComplete && !inOnboarding) {
-      router.replace('/onboarding');
-    } else if (userProfile.setupComplete && inOnboarding) {
+    const inAuth = segments[0] === 'login';
+    if (!userProfile.setupComplete && !inAuth) {
+      router.replace('/login');
+    } else if (userProfile.setupComplete && inAuth) {
       router.replace('/(tabs)');
     }
   }, [userProfile.setupComplete, isLoading, segments]);
@@ -37,6 +37,10 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="login"
+        options={{ headerShown: false, animation: 'fade' }}
+      />
       <Stack.Screen
         name="onboarding"
         options={{ headerShown: false, animation: 'fade' }}
