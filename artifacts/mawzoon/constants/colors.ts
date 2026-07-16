@@ -1,27 +1,28 @@
 /**
  * Mawzoon Design Tokens
  * Primary: #d8673d (orange)  Secondary: #212145 (dark navy)
- * Background: #f0f0f0 (light gray — from brand mockups)
+ * Background: #f0f0f0 (light gray)  Green: #a3b565
  */
 
 const colors = {
   light: {
     // Core brand
-    primary:           '#d8673d',   // orange buttons, accents
+    primary:           '#d8673d',
     primaryForeground: '#ffffff',
 
-    secondary:           '#212145', // dark navy
+    secondary:           '#212145',
     secondaryForeground: '#ffffff',
 
+    green:      '#a3b565',
+    greenLight: '#edf2df',
+
     // Surfaces
-    background: '#f0f0f0',  // light gray page bg (matches mockup)
-    cream:      '#faf7f2',  // login gradient start
+    background: '#f0f0f0',
     card:       '#ffffff',
-    cardShadow: 'rgba(33,33,69,0.08)',
 
     // Lavender stat tiles
-    lavender:   '#eae8f5',  // tile background
-    lavenderFg: '#212145',  // tile text
+    lavender:   '#eae8f5',
+    lavenderFg: '#212145',
 
     // Text
     foreground:      '#212145',
@@ -29,7 +30,7 @@ const colors = {
 
     // UI elements
     muted:       '#e8e6e0',
-    accent:      '#fceee8',     // light orange tint
+    accent:      '#fceee8',
     border:      '#ddd9d3',
     destructive: '#ef4444',
 

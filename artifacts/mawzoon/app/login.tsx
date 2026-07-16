@@ -16,7 +16,6 @@ import { MawzoonLogo } from '@/components/MawzoonLogo';
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { completeOnboarding } = useApp();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');

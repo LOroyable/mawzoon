@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 
-const STORAGE_KEY = '@mawzoon_v1';
+const STORAGE_KEY = '@mawzoon_v2';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

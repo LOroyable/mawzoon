@@ -1,8 +1,9 @@
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,6 +17,9 @@ import { useColors } from '@/hooks/useColors';
 
 const FILTERS = ['الكل', 'يومي', 'شهري', 'سنوي'];
 
+// Height of the custom top tab bar (pills + padding)
+const TOP_TAB_BAR_H = 54;
+
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -23,243 +27,290 @@ export default function HomeScreen() {
   const { userProfile, commitments, budgetCategories, checkInToday } = useApp();
   const [activeFilter, setActiveFilter] = useState(0);
 
+  // Animated bottom action bar
+  const btnAnim   = useRef(new Animated.Value(120)).current;
+  const btnOpacity = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     if (!userProfile.setupComplete) {
       router.replace('/onboarding');
       return;
     }
     checkInToday();
+    // Slide up buttons after a short delay
+    setTimeout(() => {
+      Animated.parallel([
+        Animated.spring(btnAnim, {
+          toValue: 0,
+          useNativeDriver: true,
+          tension: 60,
+          friction: 10,
+        }),
+        Animated.timing(btnOpacity, {
+          toValue: 1,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, 600);
   }, [userProfile.setupComplete]);
 
   const totalBudget = budgetCategories.reduce((s, c) => s + c.allocated, 0);
   const totalSpent  = budgetCategories.reduce((s, c) => s + c.spent, 0);
-  const remaining   = totalBudget - totalSpent;
+  const remaining   = Math.max(totalBudget - totalSpent, 0);
   const spentPct    = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
 
   const totalInstallments = commitments.reduce((s, c) => s + c.amount, 0);
-  const paidInstallments  = commitments.reduce((s, c) =>
-    s + Math.round((c.paidInstallments / Math.max(c.totalInstallments, 1)) * c.amount), 0);
+  const savings = Math.round(totalBudget * 0.1);
 
   const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? 'صباح الخير!' : hour < 18 ? 'مساء الخير!' : 'مساء النور!';
-
+  const greeting = hour < 12 ? 'صباح الخير!' : hour < 18 ? 'مساء الخير!' : 'مساء النور!';
   const displayName = userProfile.name || 'مستخدم';
 
+  // Cards config
+  const cards = [
+    {
+      id: 'budget',
+      gradient: ['#d8673d', '#c04a25'] as [string, string],
+      title: 'الميزانية الحالية',
+      value: `${remaining.toLocaleString('ar-SA')} ريال`,
+      sub: 'اضغط للمزيد',
+    },
+    {
+      id: 'savings',
+      gradient: ['#a3b565', '#8a9f4a'] as [string, string],
+      title: 'الادخار الشهري',
+      value: `${savings.toLocaleString('ar-SA')} ريال`,
+      sub: 'اضغط للمزيد',
+    },
+    {
+      id: 'installments',
+      gradient: ['#3d3d7a', '#212145'] as [string, string],
+      title: 'إجمالي الأقساط',
+      value: `${totalInstallments.toLocaleString('ar-SA')} ريال`,
+      sub: 'اضغط للمزيد',
+    },
+  ];
+
+  const paddingTop = insets.top + TOP_TAB_BAR_H + (Platform.OS === 'web' ? 20 : 16);
+  const paddingBottom = insets.bottom + 180;
+
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: insets.top + (Platform.OS === 'web' ? 67 : 20),
-          paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 110),
-        },
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* ── Header ── */}
-      <View style={styles.header}>
-        {/* Avatar + bell (left) */}
-        <View style={styles.headerLeft}>
-          <TouchableOpacity style={styles.bell} activeOpacity={0.7}>
-            <Ionicons name="notifications-outline" size={20} color={colors.secondary} />
-          </TouchableOpacity>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {displayName.charAt(0)}
-            </Text>
-          </View>
-        </View>
-        {/* Greeting (right) */}
-        <Text style={[styles.greeting, { color: colors.secondary }]}>
-          اهلًا، {greeting}
-        </Text>
-      </View>
-
-      {/* ── Section title ── */}
-      <View style={styles.sectionHeader}>
-        <TouchableOpacity activeOpacity={0.7}>
-          <Feather name="grid" size={20} color={colors.secondary} />
-        </TouchableOpacity>
-        <Text style={[styles.sectionTitle, { color: colors.secondary }]}>الميزانية</Text>
-      </View>
-
-      {/* ── Filter tabs ── */}
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={styles.filterScroll}
+        contentContainerStyle={[styles.content, { paddingTop, paddingBottom }]}
+        showsVerticalScrollIndicator={false}
       >
-        {FILTERS.map((f, i) => (
-          <TouchableOpacity
-            key={f}
-            onPress={() => setActiveFilter(i)}
-            style={[
-              styles.filterTab,
-              i === activeFilter && { backgroundColor: colors.secondary },
-            ]}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.filterText,
-                { color: i === activeFilter ? '#ffffff' : colors.mutedForeground },
-              ]}
-            >
-              {f}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {/* ── Budget Card ── */}
-      <LinearGradient
-        colors={['#d8673d', '#c45530', '#b84428']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.budgetCard}
-      >
-        {/* Decorative blob */}
-        <View style={styles.blob} />
-
-        <View style={styles.budgetCardInner}>
-          <View style={styles.budgetCardTop}>
-            <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.7}>
-              <Ionicons name="chevron-up" size={16} color={colors.secondary} />
+        {/* ── Header ── */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity style={styles.bell} activeOpacity={0.7}>
+              <Ionicons name="notifications-outline" size={20} color={colors.secondary} />
             </TouchableOpacity>
-            <Text style={styles.budgetLabel}>current budget</Text>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{displayName.charAt(0)}</Text>
+            </View>
           </View>
-          <Text style={styles.budgetAmount}>
-            {remaining > 0 ? remaining.toLocaleString('ar-SA') : '0'} ريال
-          </Text>
-          <Text style={styles.budgetSub}>اضغط لتفاصيل أكثر</Text>
-        </View>
-      </LinearGradient>
-
-      {/* ── Progress bar ── */}
-      <View style={styles.progressSection}>
-        <Text style={[styles.progressLabel, { color: colors.mutedForeground }]}>
-          نسبة الإنفاق
-        </Text>
-        <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
-          <View
-            style={[
-              styles.progressFill,
-              {
-                width: `${spentPct}%` as `${number}%`,
-                backgroundColor: spentPct > 80 ? '#f5c842' : colors.primary,
-              },
-            ]}
-          />
-        </View>
-      </View>
-
-      {/* ── Stat tiles ── */}
-      <View style={styles.tilesRow}>
-        <View style={[styles.tile, { backgroundColor: colors.lavender }]}>
-          <Text style={[styles.tileValue, { color: colors.secondary }]}>
-            {totalInstallments > 0
-              ? `${totalInstallments.toLocaleString('ar-SA')}`
-              : '—'}
-          </Text>
-          <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
-            إجمالي الأقساط
+          <Text style={[styles.greeting, { color: colors.secondary }]}>
+            اهلًا، {greeting}
           </Text>
         </View>
-        <View style={[styles.tile, { backgroundColor: colors.lavender }]}>
-          <Text style={[styles.tileValue, { color: colors.secondary }]}>
-            {spentPct}%
-          </Text>
-          <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
-            نسبة الإنفاق
-          </Text>
+
+        {/* ── Filter tabs ── */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+          style={styles.filterScroll}
+        >
+          {FILTERS.map((f, i) => (
+            <TouchableOpacity
+              key={f}
+              onPress={() => setActiveFilter(i)}
+              style={[
+                styles.filterTab,
+                i === activeFilter && { backgroundColor: colors.secondary },
+              ]}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  { color: i === activeFilter ? '#ffffff' : colors.mutedForeground },
+                ]}
+              >
+                {f}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* ── Colorful card carousel ── */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.cardsRow}
+          decelerationRate="fast"
+          snapToInterval={272}
+          snapToAlignment="start"
+          style={styles.cardsScroll}
+        >
+          {cards.map(card => (
+            <TouchableOpacity key={card.id} activeOpacity={0.88} style={styles.cardTouch}>
+              <LinearGradient
+                colors={card.gradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.card}
+              >
+                {/* Decorative blob */}
+                <View style={styles.cardBlob} />
+                <TouchableOpacity style={styles.cardArrow} activeOpacity={0.7}>
+                  <Ionicons name="arrow-up" size={14} color="#212145" />
+                </TouchableOpacity>
+                <Text style={styles.cardTitle}>{card.title}</Text>
+                <Text style={styles.cardValue}>{card.value}</Text>
+                <Text style={styles.cardSub}>{card.sub}</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* ── Progress bar ── */}
+        <View style={styles.progressSection}>
+          <View style={styles.progressHeader}>
+            <Text style={[styles.progressPct, { color: colors.secondary }]}>{spentPct}%</Text>
+            <Text style={[styles.progressLabel, { color: colors.mutedForeground }]}>
+              نسبة الإنفاق الشهري
+            </Text>
+          </View>
+          <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${spentPct}%` as `${number}%`,
+                  backgroundColor: spentPct > 80 ? '#f5c842' : colors.primary,
+                },
+              ]}
+            />
+          </View>
         </View>
-        <View style={[styles.tile, { backgroundColor: colors.lavender }]}>
-          <Text style={[styles.tileValue, { color: colors.secondary }]}>
-            {userProfile.totalPoints}
-          </Text>
-          <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
-            النقاط
-          </Text>
+
+        {/* ── Stat tiles ── */}
+        <View style={styles.tilesRow}>
+          <View style={[styles.tile, { backgroundColor: colors.lavender }]}>
+            <Text style={[styles.tileValue, { color: colors.secondary }]}>
+              {userProfile.streak}
+            </Text>
+            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
+              أيام متتالية
+            </Text>
+          </View>
+          <View style={[styles.tile, { backgroundColor: colors.greenLight }]}>
+            <Text style={[styles.tileValue, { color: colors.green }]}>
+              {userProfile.totalPoints}
+            </Text>
+            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
+              النقاط
+            </Text>
+          </View>
+          <View style={[styles.tile, { backgroundColor: colors.accent }]}>
+            <Text style={[styles.tileValue, { color: colors.primary }]}>
+              {commitments.length}
+            </Text>
+            <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>
+              التزامات
+            </Text>
+          </View>
         </View>
-      </View>
 
-      {/* ── Create new ── */}
-      <TouchableOpacity
-        style={[styles.createBtn, { backgroundColor: colors.secondary }]}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.createBtnText}>+ إضافة التزام جديد</Text>
-      </TouchableOpacity>
-
-      {/* ── CTA ── */}
-      <TouchableOpacity
-        style={[styles.ctaBtn, { backgroundColor: colors.primary }]}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="chevron-forward" size={18} color="#fff" />
-        <Text style={styles.ctaBtnText}>ابدأ رحلتك المالية</Text>
-      </TouchableOpacity>
-
-      {/* ── Budget categories ── */}
-      {budgetCategories.length > 0 && (
-        <View style={[styles.categoriesCard, { backgroundColor: colors.card }]}>
-          <Text style={[styles.cardTitle, { color: colors.secondary }]}>
-            تفاصيل الميزانية
-          </Text>
-          {budgetCategories.map((cat, idx) => {
-            const pct =
-              cat.allocated > 0
-                ? Math.min((cat.spent / cat.allocated) * 100, 100)
-                : 0;
-            const barColor =
-              pct >= 95 ? colors.destructive
-              : pct >= 75 ? '#f59e0b'
-              : colors.primary;
-            return (
-              <View key={cat.id}>
-                {idx > 0 && (
-                  <View style={[styles.divider, { backgroundColor: colors.muted }]} />
-                )}
-                <View style={styles.catRow}>
-                  <View style={styles.catAmounts}>
-                    <Text style={[styles.catSpent, { color: colors.secondary }]}>
-                      {cat.spent.toLocaleString('ar-SA')}
-                    </Text>
-                    <Text style={[styles.catTotal, { color: colors.mutedForeground }]}>
-                      /{cat.allocated.toLocaleString('ar-SA')}
-                    </Text>
-                  </View>
-                  <View style={styles.catInfo}>
-                    <Text style={[styles.catName, { color: colors.secondary }]}>
-                      {cat.name}
-                    </Text>
-                    <View style={[styles.barTrack, { backgroundColor: colors.muted }]}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            width: `${Math.round(pct)}%` as `${number}%`,
-                            backgroundColor: barColor,
-                          },
-                        ]}
-                      />
+        {/* ── Budget categories ── */}
+        {budgetCategories.length > 0 && (
+          <View style={[styles.categoriesCard, { backgroundColor: colors.card }]}>
+            <Text style={[styles.cardSectionTitle, { color: colors.secondary }]}>
+              تفاصيل الميزانية
+            </Text>
+            {budgetCategories.map((cat, idx) => {
+              const pct = cat.allocated > 0
+                ? Math.min((cat.spent / cat.allocated) * 100, 100) : 0;
+              const barColor =
+                pct >= 95 ? colors.destructive
+                : pct >= 75 ? '#f59e0b'
+                : colors.primary;
+              return (
+                <View key={cat.id}>
+                  {idx > 0 && (
+                    <View style={[styles.divider, { backgroundColor: colors.muted }]} />
+                  )}
+                  <View style={styles.catRow}>
+                    <View style={styles.catAmounts}>
+                      <Text style={[styles.catSpent, { color: colors.secondary }]}>
+                        {cat.spent.toLocaleString('ar-SA')}
+                      </Text>
+                      <Text style={[styles.catTotal, { color: colors.mutedForeground }]}>
+                        /{cat.allocated.toLocaleString('ar-SA')}
+                      </Text>
+                    </View>
+                    <View style={styles.catInfo}>
+                      <Text style={[styles.catName, { color: colors.secondary }]}>
+                        {cat.name}
+                      </Text>
+                      <View style={[styles.barTrack, { backgroundColor: colors.muted }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              width: `${Math.round(pct)}%` as `${number}%`,
+                              backgroundColor: barColor,
+                            },
+                          ]}
+                        />
+                      </View>
                     </View>
                   </View>
                 </View>
-              </View>
-            );
-          })}
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* ── Animated floating action bar ── */}
+      <Animated.View
+        style={[
+          styles.floatingBar,
+          {
+            paddingBottom: insets.bottom + 12,
+            transform: [{ translateY: btnAnim }],
+            opacity: btnOpacity,
+          },
+        ]}
+        pointerEvents="box-none"
+      >
+        <View style={styles.floatingBarInner}>
+          <TouchableOpacity
+            style={[styles.floatBtn, styles.floatBtnPrimary]}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.floatBtnPrimaryText}>+ إضافة التزام</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.floatBtn, styles.floatBtnSecondary]}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.floatBtnSecondaryText, { color: colors.secondary }]}>
+              عرض التقرير
+            </Text>
+          </TouchableOpacity>
         </View>
-      )}
-    </ScrollView>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  root: { flex: 1 },
   content: { paddingHorizontal: 18 },
 
   // Header
@@ -267,191 +318,113 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bell: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 38, height: 38, borderRadius: 19,
     backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center',
   },
   avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 38, height: 38, borderRadius: 19,
     backgroundColor: '#212145',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center',
   },
-  avatarText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontFamily: 'Inter_700Bold',
-  },
-  greeting: {
-    fontSize: 16,
-    fontFamily: 'Inter_600SemiBold',
-    textAlign: 'right',
-  },
+  avatarText: { color: '#ffffff', fontSize: 15, fontFamily: 'Inter_700Bold' },
+  greeting: { fontSize: 16, fontFamily: 'Inter_600SemiBold', textAlign: 'right' },
 
-  // Section header
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontFamily: 'Inter_700Bold',
-    textAlign: 'right',
-  },
-
-  // Filters
+  // Filter tabs
   filterScroll: { marginBottom: 16 },
-  filterRow: {
-    flexDirection: 'row-reverse',
-    gap: 8,
-    paddingRight: 2,
-  },
+  filterRow: { flexDirection: 'row-reverse', gap: 8, paddingRight: 2 },
   filterTab: {
-    paddingHorizontal: 18,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: '#e8e6e0',
+    paddingHorizontal: 18, paddingVertical: 7,
+    borderRadius: 20, backgroundColor: '#e8e6e0',
   },
-  filterText: {
-    fontSize: 13,
-    fontFamily: 'Inter_500Medium',
-  },
+  filterText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
 
-  // Budget card
-  budgetCard: {
-    borderRadius: 20,
-    padding: 22,
-    marginBottom: 16,
-    overflow: 'hidden',
-    minHeight: 160,
-    justifyContent: 'flex-end',
-  },
-  blob: {
-    position: 'absolute',
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    right: -40,
-    top: -40,
-  },
-  budgetCardInner: { gap: 4 },
-  budgetCardTop: {
+  // Card carousel
+  cardsScroll: { marginBottom: 20, marginHorizontal: -18 },
+  cardsRow: {
     flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
+    paddingHorizontal: 18,
+    gap: 12,
   },
-  budgetLabel: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.8)',
-    fontFamily: 'Inter_400Regular',
+  cardTouch: {},
+  card: {
+    width: 256,
+    height: 168,
+    borderRadius: 22,
+    padding: 20,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
   },
-  arrowBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  cardBlob: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    right: -30,
+    top: -30,
+  },
+  cardArrow: {
+    position: 'absolute',
+    top: 16, left: 16,
+    width: 30, height: 30,
+    borderRadius: 15,
     backgroundColor: 'rgba(255,255,255,0.85)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center',
   },
-  budgetAmount: {
-    fontSize: 34,
+  cardTitle: {
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'right',
+    marginBottom: 4,
+  },
+  cardValue: {
+    fontSize: 26,
     fontFamily: 'Inter_700Bold',
     color: '#ffffff',
     textAlign: 'right',
   },
-  budgetSub: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
+  cardSub: {
+    fontSize: 11,
     fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.65)',
     textAlign: 'right',
+    marginTop: 2,
   },
 
   // Progress
   progressSection: { marginBottom: 18, gap: 8 },
-  progressLabel: { fontSize: 12, fontFamily: 'Inter_400Regular', textAlign: 'right' },
+  progressHeader: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressLabel: { fontSize: 12, fontFamily: 'Inter_400Regular' },
+  progressPct: { fontSize: 14, fontFamily: 'Inter_700Bold' },
   progressTrack: { height: 10, borderRadius: 6, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 6 },
 
   // Tiles
-  tilesRow: {
-    flexDirection: 'row-reverse',
-    gap: 10,
-    marginBottom: 16,
-  },
-  tile: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 14,
-    alignItems: 'center',
-    gap: 4,
-  },
-  tileValue: {
-    fontSize: 15,
-    fontFamily: 'Inter_700Bold',
-    textAlign: 'center',
-  },
-  tileLabel: {
-    fontSize: 10,
-    fontFamily: 'Inter_400Regular',
-    textAlign: 'center',
-  },
-
-  // Buttons
-  createBtn: {
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  createBtnText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontFamily: 'Inter_700Bold',
-  },
-  ctaBtn: {
-    borderRadius: 14,
-    paddingVertical: 15,
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 20,
-  },
-  ctaBtnText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontFamily: 'Inter_700Bold',
-  },
+  tilesRow: { flexDirection: 'row-reverse', gap: 10, marginBottom: 18 },
+  tile: { flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
+  tileValue: { fontSize: 16, fontFamily: 'Inter_700Bold', textAlign: 'center' },
+  tileLabel: { fontSize: 10, fontFamily: 'Inter_400Regular', textAlign: 'center' },
 
   // Categories card
   categoriesCard: {
-    borderRadius: 20,
-    padding: 18,
+    borderRadius: 20, padding: 18,
     shadowColor: 'rgba(33,33,69,0.08)',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
-    gap: 0,
+    shadowOpacity: 1, shadowRadius: 8, elevation: 3,
   },
-  cardTitle: {
-    fontSize: 15,
-    fontFamily: 'Inter_700Bold',
-    textAlign: 'right',
-    marginBottom: 14,
+  cardSectionTitle: {
+    fontSize: 15, fontFamily: 'Inter_700Bold',
+    textAlign: 'right', marginBottom: 14,
   },
   divider: { height: 1, marginVertical: 10 },
   catRow: {
@@ -467,4 +440,40 @@ const styles = StyleSheet.create({
   catAmounts: { alignItems: 'flex-start', minWidth: 60 },
   catSpent: { fontSize: 13, fontFamily: 'Inter_700Bold' },
   catTotal: { fontSize: 11, fontFamily: 'Inter_400Regular' },
+
+  // Floating action bar
+  floatingBar: {
+    position: 'absolute',
+    bottom: 0, left: 0, right: 0,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    backgroundColor: 'transparent',
+  },
+  floatingBarInner: {
+    flexDirection: 'row-reverse',
+    gap: 10,
+    backgroundColor: 'rgba(240,240,240,0.85)',
+    borderRadius: 20,
+    padding: 10,
+    // blur-like shadow
+    shadowColor: '#212145',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  floatBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  floatBtnPrimary: { backgroundColor: '#d8673d' },
+  floatBtnSecondary: { backgroundColor: '#ffffff' },
+  floatBtnPrimaryText: {
+    fontSize: 14, fontFamily: 'Inter_700Bold', color: '#ffffff',
+  },
+  floatBtnSecondaryText: {
+    fontSize: 14, fontFamily: 'Inter_700Bold',
+  },
 });
