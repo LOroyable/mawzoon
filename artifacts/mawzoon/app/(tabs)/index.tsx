@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
-  Animated,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,15 +15,23 @@ import { useApp } from '@/context/AppContext';
 import { useColors } from '@/hooks/useColors';
 import { GLASS_NAV_HEIGHT } from './_layout';
 
-export default function HomeScreen() {
-  const colors  = useColors();
-  const insets  = useSafeAreaInsets();
-  const router  = useRouter();
-  const { userProfile, commitments, budgetCategories, checkInToday } = useApp();
+// ─── Extended palette ─────────────────────────────────────────────────────────
+const P = {
+  lavenderLight: '#C4C3E3',
+  lavenderDark:  '#504E76',
+  beige:         '#FDF8E2',
+  green:         '#A3B565',
+  peach:         '#FCDD9D',
+  orange:        '#F1642E',
+  navy:          '#212145',
+  cream:         '#f7f5f0',
+};
 
-  // Animated bottom action bar
-  const btnAnim    = useRef(new Animated.Value(120)).current;
-  const btnOpacity = useRef(new Animated.Value(0)).current;
+export default function HomeScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { userProfile, commitments, budgetCategories, checkInToday } = useApp();
 
   useEffect(() => {
     if (!userProfile.setupComplete) {
@@ -32,19 +39,9 @@ export default function HomeScreen() {
       return;
     }
     checkInToday();
-    setTimeout(() => {
-      Animated.parallel([
-        Animated.spring(btnAnim, {
-          toValue: 0, useNativeDriver: true, tension: 60, friction: 10,
-        }),
-        Animated.timing(btnOpacity, {
-          toValue: 1, duration: 400, useNativeDriver: true,
-        }),
-      ]).start();
-    }, 500);
   }, [userProfile.setupComplete]);
 
-  // Derived data
+  // ── Derived data ──────────────────────────────────────────────────────────
   const totalBudget       = budgetCategories.reduce((s, c) => s + c.allocated, 0);
   const totalSpent        = budgetCategories.reduce((s, c) => s + c.spent, 0);
   const remaining         = Math.max(totalBudget - totalSpent, 0);
@@ -53,38 +50,43 @@ export default function HomeScreen() {
   const savings           = Math.round(userProfile.monthlyIncome * 0.1);
 
   const hour        = new Date().getHours();
-  const greeting    = hour < 12 ? 'صباح الخير!' : hour < 18 ? 'مساء الخير!' : 'مساء النور!';
+  const greeting    = hour < 12 ? 'صباح الخير' : hour < 18 ? 'مساء الخير' : 'مساء النور';
   const displayName = userProfile.name || 'مستخدم';
 
   const cards = [
     {
       id: 'installments',
-      gradient: ['#3d3d7a', '#212145'] as [string, string],
-      title: 'إجمالي الأقساط',
-      value: totalInstallments.toLocaleString('en-US'),
-      sub: 'ريال شهرياً',
+      gradient: [P.lavenderDark, '#312f5c'] as [string, string],
+      accent:   P.lavenderLight,
+      icon:     'card-outline' as const,
+      title:    'إجمالي الأقساط',
+      value:    totalInstallments.toLocaleString('en-US'),
+      sub:      'ريال شهرياً',
     },
     {
       id: 'budget',
-      gradient: ['#d8673d', '#c04a25'] as [string, string],
-      title: 'الميزانية المتبقية',
-      value: remaining.toLocaleString('en-US'),
-      sub: 'ريال متاح',
+      gradient: [P.orange, '#c94e1e'] as [string, string],
+      accent:   P.peach,
+      icon:     'wallet-outline' as const,
+      title:    'الميزانية المتبقية',
+      value:    remaining.toLocaleString('en-US'),
+      sub:      'ريال متاح',
     },
     {
       id: 'savings',
-      gradient: ['#a3b565', '#8a9f4a'] as [string, string],
-      title: 'المدخرات المقترحة',
-      value: savings.toLocaleString('en-US'),
-      sub: 'ريال هذا الشهر',
+      gradient: [P.green, '#7a9e4a'] as [string, string],
+      accent:   P.beige,
+      icon:     'trending-up-outline' as const,
+      title:    'المدخرات المقترحة',
+      value:    savings.toLocaleString('en-US'),
+      sub:      'ريال هذا الشهر',
     },
   ];
 
-  // How much space to leave below content for glass nav + action bar
-  const navPad = insets.bottom + GLASS_NAV_HEIGHT + 90;
+  const navPad = insets.bottom + GLASS_NAV_HEIGHT + 24;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: P.cream }]}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -92,28 +94,55 @@ export default function HomeScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Header ── */}
+        {/* ── Header ────────────────────────────────────────────────────── */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <TouchableOpacity style={styles.bell} activeOpacity={0.7}>
-              <Ionicons name="notifications-outline" size={20} color={colors.secondary} />
+              <Ionicons name="notifications-outline" size={20} color={P.navy} />
             </TouchableOpacity>
-            <View style={styles.avatar}>
+            <LinearGradient
+              colors={[P.lavenderDark, '#312f5c']}
+              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+              style={styles.avatar}
+            >
               <Text style={styles.avatarText}>{displayName.charAt(0)}</Text>
-            </View>
+            </LinearGradient>
           </View>
-          <Text style={[styles.greeting, { color: colors.secondary }]}>
-            اهلًا، {greeting}
-          </Text>
+          <View style={styles.headerRight}>
+            <Text style={styles.greetingLabel}>{greeting}،</Text>
+            <Text style={styles.greetingName}>{displayName} 👋</Text>
+          </View>
         </View>
 
-        {/* ── Colorful card carousel ── */}
+        {/* ── Income hero pill ──────────────────────────────────────────── */}
+        <LinearGradient
+          colors={[P.lavenderDark, P.orange]}
+          start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+          style={styles.heroPill}
+        >
+          <View style={styles.heroBlobA} />
+          <View style={styles.heroBlobB} />
+          <View style={styles.heroContent}>
+            <Text style={styles.heroLabel}>دخلك الشهري</Text>
+            <Text style={styles.heroValue}>
+              {userProfile.monthlyIncome.toLocaleString('en-US')}
+              <Text style={styles.heroUnit}>  ر.س</Text>
+            </Text>
+          </View>
+          <View style={styles.heroStreak}>
+            <Text style={styles.heroStreakNum}>{userProfile.streak}</Text>
+            <Text style={styles.heroStreakLabel}>يوم</Text>
+            <Ionicons name="flame" size={14} color={P.peach} />
+          </View>
+        </LinearGradient>
+
+        {/* ── Card carousel ─────────────────────────────────────────────── */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.cardsRow}
           decelerationRate="fast"
-          snapToInterval={268}
+          snapToInterval={220}
           snapToAlignment="start"
           style={styles.cardsScroll}
         >
@@ -121,14 +150,13 @@ export default function HomeScreen() {
             <TouchableOpacity key={card.id} activeOpacity={0.88} style={styles.cardTouch}>
               <LinearGradient
                 colors={card.gradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                 style={styles.card}
               >
-                <View style={styles.cardBlob} />
-                <TouchableOpacity style={styles.cardArrow} activeOpacity={0.7}>
-                  <Ionicons name="arrow-up" size={14} color="#212145" />
-                </TouchableOpacity>
+                <View style={[styles.cardIconBg, { backgroundColor: `${card.accent}30` }]}>
+                  <Ionicons name={card.icon} size={18} color={card.accent} />
+                </View>
+                <View style={[styles.cardBlob, { backgroundColor: `${card.accent}18` }]} />
                 <Text style={styles.cardTitle}>{card.title}</Text>
                 <Text style={styles.cardValue}>{card.value}</Text>
                 <Text style={styles.cardSub}>{card.sub}</Text>
@@ -137,70 +165,101 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
 
-        {/* ── Progress bar ── */}
-        <View style={styles.progressSection}>
+        {/* ── Spending progress ─────────────────────────────────────────── */}
+        <View style={[styles.progressCard, { backgroundColor: '#ffffff' }]}>
           <View style={styles.progressHeader}>
-            <Text style={[styles.progressPct, { color: colors.secondary }]}>{spentPct}%</Text>
-            <Text style={[styles.progressLabel, { color: colors.mutedForeground }]}>
-              نسبة الإنفاق الشهري
-            </Text>
+            <View style={[
+              styles.progressBadge,
+              {
+                backgroundColor: spentPct > 80 ? '#fff0eb' : spentPct > 50 ? '#fdf8e2' : '#edf6e4',
+              },
+            ]}>
+              <Text style={[
+                styles.progressBadgeText,
+                { color: spentPct > 80 ? P.orange : spentPct > 50 ? '#b08a2e' : P.green },
+              ]}>
+                {spentPct > 80 ? 'تنبيه' : spentPct > 50 ? 'متوسط' : 'ممتاز'}
+              </Text>
+            </View>
+            <View style={styles.progressHeaderRight}>
+              <Text style={styles.progressPct}>{spentPct}%</Text>
+              <Text style={styles.progressLabel}>نسبة الإنفاق</Text>
+            </View>
           </View>
-          <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
+          <View style={styles.progressTrack}>
             <View
               style={[
                 styles.progressFill,
                 {
                   width: `${spentPct}%` as `${number}%`,
-                  backgroundColor: spentPct > 80 ? '#f5c842' : colors.primary,
+                  backgroundColor: spentPct > 80 ? P.orange : spentPct > 50 ? '#f5c842' : P.green,
                 },
               ]}
             />
           </View>
+          <View style={styles.progressFooter}>
+            <Text style={styles.progressFooterAmt}>
+              {totalSpent.toLocaleString('en-US')} <Text style={{ color: colors.mutedForeground }}>مُنفق</Text>
+            </Text>
+            <Text style={styles.progressFooterAmt}>
+              {totalBudget.toLocaleString('en-US')} <Text style={{ color: colors.mutedForeground }}>الميزانية</Text>
+            </Text>
+          </View>
         </View>
 
-        {/* ── Stat tiles ── */}
+        {/* ── Stat tiles ────────────────────────────────────────────────── */}
         <View style={styles.tilesRow}>
-          <View style={[styles.tile, { backgroundColor: '#ede9f8' }]}>
-            <Text style={[styles.tileValue, { color: colors.secondary }]}>
+          <View style={[styles.tile, { backgroundColor: '#ffffff' }]}>
+            <View style={[styles.tileIconBg, { backgroundColor: `${P.lavenderLight}50` }]}>
+              <Ionicons name="calendar-outline" size={16} color={P.lavenderDark} />
+            </View>
+            <Text style={[styles.tileValue, { color: P.navy }]}>
               {commitments.length}
             </Text>
             <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>التزامات</Text>
           </View>
-          <View style={[styles.tile, { backgroundColor: '#e8f4e4' }]}>
-            <Text style={[styles.tileValue, { color: '#a3b565' }]}>
-              {userProfile.totalPoints}
+          <View style={[styles.tile, { backgroundColor: '#ffffff' }]}>
+            <View style={[styles.tileIconBg, { backgroundColor: `${P.green}30` }]}>
+              <Ionicons name="star-outline" size={16} color={P.green} />
+            </View>
+            <Text style={[styles.tileValue, { color: P.green }]}>
+              {userProfile.totalPoints.toLocaleString('en-US')}
             </Text>
             <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>النقاط</Text>
           </View>
-          <View style={[styles.tile, { backgroundColor: '#fff0eb' }]}>
-            <Text style={[styles.tileValue, { color: colors.primary }]}>
+          <View style={[styles.tile, { backgroundColor: '#ffffff' }]}>
+            <View style={[styles.tileIconBg, { backgroundColor: `${P.peach}80` }]}>
+              <Ionicons name="flame-outline" size={16} color={P.orange} />
+            </View>
+            <Text style={[styles.tileValue, { color: P.orange }]}>
               {userProfile.streak}
             </Text>
             <Text style={[styles.tileLabel, { color: colors.mutedForeground }]}>أيام متتالية</Text>
           </View>
         </View>
 
-        {/* ── Budget categories ── */}
+        {/* ── Budget categories ─────────────────────────────────────────── */}
         {budgetCategories.length > 0 && (
-          <View style={[styles.categoriesCard, { backgroundColor: colors.card }]}>
-            <Text style={[styles.sectionTitle, { color: colors.secondary }]}>
-              تفاصيل الميزانية
-            </Text>
+          <View style={[styles.categoriesCard, { backgroundColor: '#ffffff' }]}>
+            <View style={styles.catHeader}>
+              <View style={[styles.catDot, { backgroundColor: P.lavenderDark }]} />
+              <Text style={[styles.sectionTitle, { color: P.navy }]}>تفاصيل الميزانية</Text>
+            </View>
             {budgetCategories.map((cat, idx) => {
               const pct = cat.allocated > 0
                 ? Math.min((cat.spent / cat.allocated) * 100, 100) : 0;
               const barColor =
-                pct >= 95 ? colors.destructive
-                : pct >= 75 ? '#f59e0b'
-                : colors.primary;
+                pct >= 95 ? P.orange
+                : pct >= 75 ? '#f5c842'
+                : P.green;
               return (
                 <View key={cat.id}>
                   {idx > 0 && (
-                    <View style={[styles.divider, { backgroundColor: colors.muted }]} />
+                    <View style={[styles.divider, { backgroundColor: `${P.lavenderLight}40` }]} />
                   )}
                   <View style={styles.catRow}>
                     <View style={styles.catAmounts}>
-                      <Text style={[styles.catSpent, { color: colors.secondary }]}>
+                      <Text style={[styles.catSpent, { color: P.navy }]}>
                         {cat.spent.toLocaleString('en-US')}
                       </Text>
                       <Text style={[styles.catTotal, { color: colors.mutedForeground }]}>
@@ -208,10 +267,8 @@ export default function HomeScreen() {
                       </Text>
                     </View>
                     <View style={styles.catInfo}>
-                      <Text style={[styles.catName, { color: colors.secondary }]}>
-                        {cat.name}
-                      </Text>
-                      <View style={[styles.barTrack, { backgroundColor: colors.muted }]}>
+                      <Text style={[styles.catName, { color: P.navy }]}>{cat.name}</Text>
+                      <View style={[styles.barTrack, { backgroundColor: `${P.lavenderLight}40` }]}>
                         <View
                           style={[
                             styles.barFill,
@@ -229,146 +286,184 @@ export default function HomeScreen() {
             })}
           </View>
         )}
-      </ScrollView>
 
-      {/* ── Animated floating action bar ── */}
-      <Animated.View
-        style={[
-          styles.floatingBar,
-          {
-            bottom: insets.bottom + GLASS_NAV_HEIGHT + 8,
-            transform: [{ translateY: btnAnim }],
-            opacity: btnOpacity,
-          },
-        ]}
-        pointerEvents="box-none"
-      >
-        <View style={styles.floatingBarInner}>
-          <TouchableOpacity style={[styles.floatBtn, styles.floatBtnPrimary]} activeOpacity={0.85}>
-            <Text style={styles.floatBtnPrimaryText}>+ إضافة التزام</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.floatBtn, styles.floatBtnSecondary]} activeOpacity={0.85}>
-            <Text style={[styles.floatBtnSecondaryText, { color: colors.secondary }]}>
-              عرض التقرير
-            </Text>
-          </TouchableOpacity>
+        {/* ── Quick tip banner ─────────────────────────────────────────── */}
+        <View style={[styles.tipBanner, { backgroundColor: P.beige }]}>
+          <Ionicons name="bulb-outline" size={18} color="#b08a2e" style={{ marginLeft: 10 }} />
+          <Text style={styles.tipText}>
+            تتبّع التزاماتك شهرياً يساعدك على توفير أكثر وتحقيق أهدافك بشكل أسرع.
+          </Text>
         </View>
-      </Animated.View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 18 },
+  content: { paddingHorizontal: 18, gap: 16 },
 
+  // Header
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 18,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerRight: { alignItems: 'flex-end' },
   bell: {
-    width: 38, height: 38, borderRadius: 19,
+    width: 40, height: 40, borderRadius: 20,
     backgroundColor: '#ffffff',
     alignItems: 'center', justifyContent: 'center',
+    ...Platform.select({
+      ios: { shadowColor: '#212145', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6 },
+      android: { elevation: 2 },
+    }),
   },
   avatar: {
-    width: 38, height: 38, borderRadius: 19,
-    backgroundColor: '#212145',
+    width: 40, height: 40, borderRadius: 20,
     alignItems: 'center', justifyContent: 'center',
   },
-  avatarText: { color: '#ffffff', fontSize: 15, fontFamily: 'Inter_700Bold' },
-  greeting: { fontSize: 16, fontFamily: 'Inter_600SemiBold', textAlign: 'right' },
+  avatarText: { color: '#ffffff', fontSize: 16, fontFamily: 'Inter_700Bold' },
+  greetingLabel: { fontSize: 12, fontFamily: 'Inter_400Regular', color: '#888', textAlign: 'right' },
+  greetingName:  { fontSize: 16, fontFamily: 'Inter_700Bold', color: P.navy, textAlign: 'right' },
 
-  cardsScroll: { marginBottom: 20, marginHorizontal: -18 },
+  // Hero pill
+  heroPill: {
+    borderRadius: 24, padding: 20, flexDirection: 'row',
+    justifyContent: 'space-between', alignItems: 'center',
+    overflow: 'hidden', minHeight: 88,
+  },
+  heroBlobA: {
+    position: 'absolute', width: 140, height: 140, borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.08)', right: -30, top: -50,
+  },
+  heroBlobB: {
+    position: 'absolute', width: 80, height: 80, borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.06)', left: 40, bottom: -30,
+  },
+  heroContent: { alignItems: 'flex-end', flex: 1 },
+  heroLabel: {
+    fontSize: 11, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.75)', textAlign: 'right', marginBottom: 4,
+  },
+  heroValue: {
+    fontSize: 30, fontFamily: 'Inter_700Bold',
+    color: '#ffffff', textAlign: 'right',
+  },
+  heroUnit: { fontSize: 14, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.8)' },
+  heroStreak: {
+    alignItems: 'center', gap: 2,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16,
+  },
+  heroStreakNum:   { fontSize: 20, fontFamily: 'Inter_700Bold', color: '#fff' },
+  heroStreakLabel: { fontSize: 10, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.8)' },
+
+  // Cards
+  cardsScroll: { marginHorizontal: -18 },
   cardsRow: { flexDirection: 'row-reverse', paddingHorizontal: 18, gap: 12 },
   cardTouch: {},
   card: {
-    width: 252, height: 162,
-    borderRadius: 22, padding: 20,
+    width: 204, height: 148,
+    borderRadius: 22, padding: 16,
     justifyContent: 'flex-end', overflow: 'hidden',
   },
-  cardBlob: {
-    position: 'absolute',
-    width: 130, height: 130, borderRadius: 65,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    right: -25, top: -25,
-  },
-  cardArrow: {
-    position: 'absolute', top: 16, left: 16,
-    width: 30, height: 30, borderRadius: 15,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+  cardIconBg: {
+    position: 'absolute', top: 14, right: 14,
+    width: 36, height: 36, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
   },
+  cardBlob: {
+    position: 'absolute', width: 100, height: 100, borderRadius: 50,
+    left: -20, top: -30,
+  },
   cardTitle: {
-    fontSize: 11, fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.8)', textAlign: 'right', marginBottom: 4,
+    fontSize: 10, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.75)', textAlign: 'right', marginBottom: 3,
   },
   cardValue: {
-    fontSize: 28, fontFamily: 'Inter_700Bold',
+    fontSize: 24, fontFamily: 'Inter_700Bold',
     color: '#ffffff', textAlign: 'right',
   },
   cardSub: {
-    fontSize: 11, fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.65)', textAlign: 'right', marginTop: 2,
+    fontSize: 10, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.6)', textAlign: 'right', marginTop: 2,
   },
 
-  progressSection: { marginBottom: 16, gap: 8 },
+  // Progress card
+  progressCard: {
+    borderRadius: 20, padding: 18,
+    ...Platform.select({
+      ios: { shadowColor: P.navy, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10 },
+      android: { elevation: 2 },
+    }),
+  },
   progressHeader: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between', alignItems: 'center',
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    marginBottom: 12,
   },
-  progressLabel: { fontSize: 12, fontFamily: 'Inter_400Regular' },
-  progressPct: { fontSize: 14, fontFamily: 'Inter_700Bold' },
-  progressTrack: { height: 10, borderRadius: 6, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 6 },
+  progressHeaderRight: { alignItems: 'flex-end' },
+  progressBadge: {
+    paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20,
+  },
+  progressBadgeText: { fontSize: 11, fontFamily: 'Inter_600SemiBold' },
+  progressLabel: { fontSize: 11, fontFamily: 'Inter_400Regular', color: '#999', textAlign: 'right' },
+  progressPct:   { fontSize: 22, fontFamily: 'Inter_700Bold', color: P.navy, textAlign: 'right' },
+  progressTrack: { height: 10, borderRadius: 8, backgroundColor: `${P.lavenderLight}50`, overflow: 'hidden' },
+  progressFill:  { height: '100%', borderRadius: 8 },
+  progressFooter: {
+    flexDirection: 'row', justifyContent: 'space-between', marginTop: 10,
+  },
+  progressFooterAmt: {
+    fontSize: 12, fontFamily: 'Inter_600SemiBold', color: P.navy,
+  },
 
-  tilesRow: { flexDirection: 'row-reverse', gap: 10, marginBottom: 18 },
-  tile: { flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
-  tileValue: { fontSize: 18, fontFamily: 'Inter_700Bold', textAlign: 'center' },
-  tileLabel: { fontSize: 10, fontFamily: 'Inter_400Regular', textAlign: 'center' },
+  // Stat tiles
+  tilesRow: { flexDirection: 'row-reverse', gap: 10 },
+  tile: {
+    flex: 1, borderRadius: 18, padding: 14,
+    alignItems: 'center', gap: 6,
+    ...Platform.select({
+      ios: { shadowColor: P.navy, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8 },
+      android: { elevation: 2 },
+    }),
+  },
+  tileIconBg: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  tileValue:  { fontSize: 18, fontFamily: 'Inter_700Bold', textAlign: 'center' },
+  tileLabel:  { fontSize: 10, fontFamily: 'Inter_400Regular', textAlign: 'center' },
 
+  // Budget categories
   categoriesCard: {
     borderRadius: 20, padding: 18,
-    shadowColor: 'rgba(33,33,69,0.08)',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1, shadowRadius: 8, elevation: 3,
+    ...Platform.select({
+      ios: { shadowColor: P.navy, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10 },
+      android: { elevation: 2 },
+    }),
   },
-  sectionTitle: {
-    fontSize: 15, fontFamily: 'Inter_700Bold', textAlign: 'right', marginBottom: 14,
-  },
-  divider: { height: 1, marginVertical: 10 },
+  catHeader:    { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 14 },
+  catDot:       { width: 6, height: 6, borderRadius: 3 },
+  sectionTitle: { fontSize: 15, fontFamily: 'Inter_700Bold', textAlign: 'right' },
+  divider:      { height: 1, marginVertical: 10 },
   catRow: {
     flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', gap: 12,
   },
-  catInfo: { flex: 1, alignItems: 'flex-end', gap: 5 },
-  catName: { fontSize: 13, fontFamily: 'Inter_500Medium', textAlign: 'right' },
-  barTrack: { width: '100%', height: 5, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 4 },
+  catInfo:    { flex: 1, alignItems: 'flex-end', gap: 6 },
+  catName:    { fontSize: 13, fontFamily: 'Inter_500Medium', textAlign: 'right' },
+  barTrack:   { width: '100%', height: 6, borderRadius: 4, overflow: 'hidden' },
+  barFill:    { height: '100%', borderRadius: 4 },
   catAmounts: { alignItems: 'flex-start', minWidth: 60 },
-  catSpent: { fontSize: 13, fontFamily: 'Inter_700Bold' },
-  catTotal: { fontSize: 11, fontFamily: 'Inter_400Regular' },
+  catSpent:   { fontSize: 13, fontFamily: 'Inter_700Bold' },
+  catTotal:   { fontSize: 11, fontFamily: 'Inter_400Regular' },
 
-  floatingBar: {
-    position: 'absolute',
-    left: 0, right: 0,
-    paddingHorizontal: 18,
+  // Tip banner
+  tipBanner: {
+    borderRadius: 16, padding: 14,
+    flexDirection: 'row-reverse', alignItems: 'center', gap: 10,
   },
-  floatingBarInner: {
-    flexDirection: 'row-reverse',
-    gap: 10,
-    backgroundColor: 'rgba(240,240,240,0.9)',
-    borderRadius: 20, padding: 10,
-    shadowColor: '#212145',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08, shadowRadius: 16, elevation: 10,
+  tipText: {
+    flex: 1, fontSize: 12, fontFamily: 'Inter_400Regular',
+    color: '#7a6540', textAlign: 'right', lineHeight: 18,
   },
-  floatBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
-  floatBtnPrimary: { backgroundColor: '#d8673d' },
-  floatBtnSecondary: { backgroundColor: '#ffffff' },
-  floatBtnPrimaryText: { fontSize: 14, fontFamily: 'Inter_700Bold', color: '#ffffff' },
-  floatBtnSecondaryText: { fontSize: 14, fontFamily: 'Inter_700Bold' },
 });
