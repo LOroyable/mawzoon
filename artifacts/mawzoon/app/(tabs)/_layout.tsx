@@ -3,20 +3,20 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs';
 import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // ── Shared nav height consumed by every tab screen ────────────────────────
-export const GLASS_NAV_HEIGHT = 56;
+export const GLASS_NAV_HEIGHT = 60;
 
 // ── Tab config ────────────────────────────────────────────────────────────
 export const TABS = [
-  { name: 'index',       label: 'الرئيسية',   sf: 'house'                    },
-  { name: 'commitments', label: 'الالتزامات', sf: 'list.bullet.rectangle'    },
-  { name: 'advisor',     label: 'المستشار',   sf: 'bubble.left.and.text.bubble.right' },
-  { name: 'analysis',   label: 'التحليل',    sf: 'chart.bar.xaxis'          },
-  { name: 'tasks',      label: 'النقاط',     sf: 'star.circle'              },
-  { name: 'rewards',    label: 'المكافآت',   sf: 'gift'                     },
+  { name: 'index',       label: 'الرئيسية',   sf: 'house'                              },
+  { name: 'commitments', label: 'الالتزامات', sf: 'list.bullet.rectangle'              },
+  { name: 'advisor',     label: 'المستشار',   sf: 'bubble.left.and.text.bubble.right'  },
+  { name: 'analysis',    label: 'التحليل',    sf: 'chart.bar.xaxis'                    },
+  { name: 'tasks',       label: 'النقاط',     sf: 'star.circle'                        },
+  { name: 'rewards',     label: 'المكافآت',   sf: 'gift'                               },
 ];
 
 // ── Native (Liquid Glass / iOS 26+) ──────────────────────────────────────
@@ -53,28 +53,32 @@ function NativeTabLayout() {
 
 // ── Glass bottom nav layout ───────────────────────────────────────────────
 function GlassNavLayout() {
-  const insets  = useSafeAreaInsets();
-  const router  = useRouter();
+  const insets   = useSafeAreaInsets();
+  const router   = useRouter();
   const segments = useSegments();
   const activeTab = (segments[1] as string | undefined) ?? 'index';
   const isIOS = Platform.OS === 'ios';
 
-  const navBottomPad = insets.bottom + 8;
+  const navBottomPad = insets.bottom + 6;
   const navTotalH    = GLASS_NAV_HEIGHT + navBottomPad;
 
   return (
     <View style={styles.root}>
-      {/* Screens get full viewport; they add their own paddingBottom */}
       <Slot />
 
-      {/* Floating glass nav */}
+      {/* Floating glass nav – horizontally scrollable */}
       <BlurView
         intensity={isIOS ? 72 : 55}
         tint="light"
         style={[styles.glass, { paddingBottom: navBottomPad, height: navTotalH }]}
         experimentalBlurMethod={isIOS ? 'dimezisBlurView' : undefined}
       >
-        <View style={styles.navRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.navRow}
+          style={styles.navScroll}
+        >
           {TABS.map(tab => {
             const isActive = activeTab === tab.name;
             return (
@@ -96,7 +100,7 @@ function GlassNavLayout() {
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
       </BlurView>
     </View>
   );
@@ -117,7 +121,6 @@ const styles = StyleSheet.create({
     bottom: 0, left: 0, right: 0,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(255,255,255,0.6)',
-    // subtle shadow above the bar
     shadowColor: '#212145',
     shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.07,
@@ -126,23 +129,27 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  navRow: {
+  navScroll: {
     flex: 1,
-    flexDirection: 'row-reverse',
+  },
+
+  navRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
-    gap: 4,
+    gap: 6,
+    minWidth: '100%',
+    justifyContent: 'center',
   },
 
   navItem: {
-    flex: 1,
     alignItems: 'center',
   },
 
   pill: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 18,
     alignItems: 'center',
   },
   pillActive: {
@@ -150,7 +157,7 @@ const styles = StyleSheet.create({
   },
 
   navLabel: {
-    fontSize: 10,
+    fontSize: 13,
     fontFamily: 'Inter_500Medium',
     color: '#6a6a7a',
   },
