@@ -13,6 +13,7 @@ export const GLASS_NAV_HEIGHT = 56;
 export const TABS = [
   { name: 'index',       label: 'الرئيسية',   sf: 'house'                    },
   { name: 'commitments', label: 'الالتزامات', sf: 'list.bullet.rectangle'    },
+  { name: 'advisor',     label: 'المستشار',   sf: 'bubble.left.and.text.bubble.right' },
   { name: 'analysis',   label: 'التحليل',    sf: 'chart.bar.xaxis'          },
   { name: 'tasks',      label: 'النقاط',     sf: 'star.circle'              },
   { name: 'rewards',    label: 'المكافآت',   sf: 'gift'                     },
@@ -29,6 +30,10 @@ function NativeTabLayout() {
       <NativeTabs.Trigger name="commitments">
         <Icon sf={{ default: 'list.bullet.rectangle', selected: 'list.bullet.rectangle.fill' }} />
         <Label>الالتزامات</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="advisor">
+        <Icon sf={{ default: 'bubble.left.and.text.bubble.right', selected: 'bubble.left.and.text.bubble.right.fill' }} />
+        <Label>المستشار</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="analysis">
         <Icon sf={{ default: 'chart.bar.xaxis', selected: 'chart.bar.xaxis.ascending.badge.clock' }} />
@@ -135,7 +140,7 @@ const styles = StyleSheet.create({
   },
 
   pill: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 16,
     alignItems: 'center',
@@ -145,7 +150,7 @@ const styles = StyleSheet.create({
   },
 
   navLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontFamily: 'Inter_500Medium',
     color: '#6a6a7a',
   },

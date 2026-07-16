@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,6 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/context/AppContext';
+import { API_BASE_URL, streamSSE } from '@/constants/api';
 import { GLASS_NAV_HEIGHT } from './_layout';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -22,6 +24,40 @@ function pct(value: number, total: number) {
 export default function AnalysisScreen() {
   const insets = useSafeAreaInsets();
   const { userProfile, commitments, budgetCategories } = useApp();
+
+  // ── AI Narrative ─────────────────────────────────────────────────────────
+  const [aiText,    setAiText]    = useState('');
+  const [aiLoading, setAiLoading] = useState(true);
+  const [aiError,   setAiError]   = useState(false);
+  const dotAnim = useRef(new Animated.Value(0.3)).current;
+
+  useEffect(() => {
+    if (!aiLoading) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(dotAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(dotAnim, { toValue: 0.3, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [aiLoading]);
+
+  useEffect(() => {
+    setAiText('');
+    setAiLoading(true);
+    setAiError(false);
+    streamSSE(
+      `${API_BASE_URL}/ai/analysis`,
+      { profile: userProfile, commitments },
+      chunk => {
+        setAiLoading(false);
+        setAiText(prev => prev + chunk);
+      },
+    )
+      .catch(() => setAiError(true))
+      .finally(() => setAiLoading(false));
+  }, []);
 
   const {
     commitmentRatio,
@@ -153,6 +189,27 @@ export default function AnalysisScreen() {
       {/* ── Page title ── */}
       <Text style={styles.pageTitle}>تحليل السلوك المالي</Text>
       <Text style={styles.pageSubtitle}>مُحلَّل تلقائياً من بياناتك</Text>
+
+      {/* ── AI Narrative card ──────────────────────────────────────────── */}
+      <View style={styles.aiCard}>
+        <View style={styles.aiCardHeader}>
+          <View style={styles.aiChip}>
+            <View style={styles.aiDot} />
+            <Text style={styles.aiChipLabel}>ذكاء اصطناعي</Text>
+          </View>
+          <Text style={styles.aiCardTitle}>تقريرك المالي</Text>
+        </View>
+        {aiLoading && aiText === '' ? (
+          <View style={styles.aiLoadingRow}>
+            <Animated.View style={[styles.aiLoadingDot, { opacity: dotAnim }]} />
+            <Text style={styles.aiLoadingText}>يحلل موزون وضعك المالي...</Text>
+          </View>
+        ) : aiError ? (
+          <Text style={styles.aiErrorText}>تعذّر الاتصال. تحقق من الشبكة.</Text>
+        ) : (
+          <Text style={styles.aiNarrativeText}>{aiText}</Text>
+        )}
+      </View>
 
       {/* ── Personality card ── */}
       <View style={[styles.personalityCard, { backgroundColor: personalityColor + '1a', borderColor: personalityColor + '55' }]}>
@@ -375,5 +432,54 @@ const styles = StyleSheet.create({
   recText: {
     flex: 1, fontSize: 13, fontFamily: 'Inter_400Regular',
     color: '#3a3a4a', lineHeight: 20, textAlign: 'right',
+  },
+
+  // AI Narrative card
+  aiCard: {
+    backgroundColor: '#212145',
+    borderRadius: 20,
+    padding: 18,
+    gap: 12,
+  },
+  aiCardHeader: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  aiCardTitle: {
+    fontSize: 15, fontFamily: 'Inter_700Bold', color: '#ffffff', textAlign: 'right',
+  },
+  aiChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  aiDot: {
+    width: 6, height: 6, borderRadius: 3,
+    backgroundColor: '#a3b565',
+  },
+  aiChipLabel: {
+    fontSize: 10, fontFamily: 'Inter_500Medium', color: 'rgba(255,255,255,0.75)',
+  },
+  aiNarrativeText: {
+    fontSize: 14, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.88)', lineHeight: 24, textAlign: 'right',
+  },
+  aiLoadingRow: {
+    flexDirection: 'row-reverse', alignItems: 'center', gap: 8,
+    paddingVertical: 4,
+  },
+  aiLoadingDot: {
+    width: 8, height: 8, borderRadius: 4, backgroundColor: '#a3b565',
+  },
+  aiLoadingText: {
+    fontSize: 13, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.55)',
+  },
+  aiErrorText: {
+    fontSize: 13, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.45)', textAlign: 'right',
   },
 });

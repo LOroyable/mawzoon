@@ -243,7 +243,7 @@ interface AppContextType {
   rewards: Reward[];
   budgetCategories: BudgetCategory[];
   isLoading: boolean;
-  completeOnboarding: (name: string, monthlyIncome: number) => void;
+  completeOnboarding: (name: string, monthlyIncome: number, spendingStyle?: 'conservative' | 'balanced' | 'free', financialGoals?: string[], aiBudget?: BudgetCategory[]) => void;
   completeTask: (taskId: string) => void;
   addCommitment: (commitment: Omit<Commitment, 'id'>) => void;
   claimReward: (rewardId: string) => void;
@@ -295,6 +295,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     monthlyIncome: number,
     spendingStyle: 'conservative' | 'balanced' | 'free' = 'balanced',
     financialGoals: string[] = [],
+    aiBudget?: BudgetCategory[],
   ) => {
     setUserProfile(prev => ({
       ...prev,
@@ -307,7 +308,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       financialGoals,
     }));
     setCommitments(DEFAULT_COMMITMENTS);
-    setBudgetCategories(buildBudget(monthlyIncome));
+    setBudgetCategories(aiBudget && aiBudget.length > 0 ? aiBudget : buildBudget(monthlyIncome));
     setTasks(DEFAULT_TASKS.map(t => ({ ...t, completed: false })));
   }, []);
 

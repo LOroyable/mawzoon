@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/context/AppContext';
+import { API_BASE_URL } from '@/constants/api';
 
 // ── Palette ────────────────────────────────────────────────────────────────
 const NAV     = '#212145';
@@ -85,6 +87,35 @@ export default function AiSetupScreen() {
   const [incomeRange,   setIncomeRange]   = useState<IncomeRange | null>(null);
   const [name,          setName]          = useState('');
   const [loading,       setLoading]       = useState(false);
+  const [loadingPhase,  setLoadingPhase]  = useState(0);
+
+  const loadingPhrases = [
+    'نحلل أهدافك المالية...',
+    'نصمم ميزانيتك الذكية...',
+    'نخصّص التوصيات لك...',
+    'جاهز!',
+  ];
+
+  const dotOpacity = useRef(new Animated.Value(0.3)).current;
+  useEffect(() => {
+    if (!loading) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(dotOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.timing(dotOpacity, { toValue: 0.3, duration: 600, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [loading]);
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setInterval(() => {
+      setLoadingPhase(p => Math.min(p + 1, loadingPhrases.length - 1));
+    }, 1400);
+    return () => clearInterval(timer);
+  }, [loading]);
 
   const togglePlatform = (key: PlatformKey) =>
     setPlatforms(prev => {
@@ -110,23 +141,68 @@ export default function AiSetupScreen() {
     return true;
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < TOTAL_STEPS) { setStep(s => s + 1); return; }
     setLoading(true);
+    setLoadingPhase(0);
     const incomeValue = INCOME_RANGES.find(r => r.key === incomeRange)?.value ?? 8000;
-    setTimeout(() => {
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/budget`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          income:       incomeValue,
+          spendingStyle: spendingStyle ?? 'balanced',
+          goals:        Array.from(goals),
+          platforms:    Array.from(platforms),
+        }),
+      });
+      const data = res.ok ? await res.json() : {};
+      completeOnboarding(
+        name.trim() || 'مستخدم موزون',
+        incomeValue,
+        spendingStyle ?? 'balanced',
+        Array.from(goals),
+        data.categories,
+      );
+    } catch {
+      // Fallback: complete without AI budget
       completeOnboarding(
         name.trim() || 'مستخدم موزون',
         incomeValue,
         spendingStyle ?? 'balanced',
         Array.from(goals),
       );
-      router.replace('/(tabs)');
-    }, 1200);
+    }
+    router.replace('/(tabs)');
   };
 
   const handleBack = () => (step > 1 ? setStep(s => s - 1) : router.back());
   const meta = STEP_META[step - 1];
+
+  // ── Loading overlay ──────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <View style={[styles.root, styles.loadingRoot, { backgroundColor: NAV }]}>
+        <Image
+          source={require('../assets/images/logo_trimmed.png')}
+          style={styles.loadingLogo}
+          resizeMode="contain"
+        />
+        <View style={styles.loadingDots}>
+          {[0, 1, 2].map(i => (
+            <Animated.View
+              key={i}
+              style={[styles.loadingDot, { opacity: dotOpacity, transform: [{ scale: dotOpacity }] }]}
+            />
+          ))}
+        </View>
+        <Text style={styles.loadingPhrase}>{loadingPhrases[loadingPhase]}</Text>
+        <Text style={styles.loadingSub}>يولّد موزون ميزانيتك الذكية</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: BG }]}>
@@ -435,6 +511,25 @@ const styles = StyleSheet.create({
   },
   skipBtn:  { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 },
   skipText: { fontSize: 14, fontFamily: 'Inter_400Regular', color: MUTED },
+
+  // Loading overlay
+  loadingRoot: {
+    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20,
+  },
+  loadingLogo: { width: 180, height: 58, tintColor: '#ffffff' },
+  loadingDots: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  loadingDot: {
+    width: 10, height: 10, borderRadius: 5,
+    backgroundColor: '#d8673d',
+  },
+  loadingPhrase: {
+    fontSize: 18, fontFamily: 'Inter_700Bold',
+    color: '#ffffff', textAlign: 'center',
+  },
+  loadingSub: {
+    fontSize: 13, fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.5)', textAlign: 'center',
+  },
 
   // Footer
   footer: {
