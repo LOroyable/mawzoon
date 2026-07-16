@@ -7,27 +7,73 @@ const router = Router();
 // Generate a personalized monthly budget as JSON
 router.post('/ai/budget', async (req, res) => {
   try {
-    const { income, spendingStyle, goals = [], platforms = [] } = req.body;
+    const {
+      income,
+      spendingStyle,
+      goals = [],
+      platforms = [],
+      fixedCosts = { rent: 0, car: 0, other: 0 },
+      installments = { tabby: 0, tamara: 0, subscriptions: 0 },
+    } = req.body;
 
     const styleLabel =
       spendingStyle === 'conservative' ? 'متحفظ (يُفضّل الادخار على الإنفاق)' :
       spendingStyle === 'free'         ? 'منفق بحرية (يستمتع بالحياة)' :
                                          'متوازن (يوازن بين المتعة والادخار)';
 
-    const prompt = `أنت مستشار مالي خبير في السوق السعودية.
-أنشئ ميزانية شهرية مخصصة بناءً على:
-- الدخل: ${income} ريال/شهر
-- أسلوب الإنفاق: ${styleLabel}
-- الأهداف: ${goals.join('، ') || 'لم تُحدد'}
-- الالتزامات الحالية: ${platforms.join('، ') || 'لا يوجد'}
+    const rent         = Number(fixedCosts.rent)          || 0;
+    const car          = Number(fixedCosts.car)           || 0;
+    const otherFixed   = Number(fixedCosts.other)         || 0;
+    const tabby        = Number(installments.tabby)       || 0;
+    const tamara       = Number(installments.tamara)      || 0;
+    const subs         = Number(installments.subscriptions) || 0;
 
-أعد JSON فقط بالشكل الآتي (6 فئات مناسبة، مجموعها ${income} ريال تقريباً):
+    const totalFixed        = rent + car + otherFixed;
+    const totalInstallments = tabby + tamara + subs;
+    const totalCommitted    = totalFixed + totalInstallments;
+    const remaining         = income - totalCommitted;
+
+    const fixedBreakdown = [
+      rent  > 0 ? `إيجار/سكن: ${rent} ريال`          : '',
+      car   > 0 ? `قسط سيارة: ${car} ريال`            : '',
+      otherFixed > 0 ? `مصاريف ثابتة أخرى: ${otherFixed} ريال` : '',
+    ].filter(Boolean).join('، ') || 'لا يوجد';
+
+    const installBreakdown = [
+      tabby  > 0 ? `تابي: ${tabby} ريال`              : '',
+      tamara > 0 ? `تمارا: ${tamara} ريال`            : '',
+      subs   > 0 ? `اشتراكات: ${subs} ريال`           : '',
+    ].filter(Boolean).join('، ') || 'لا يوجد';
+
+    const prompt = `أنت مستشار مالي خبير في السوق السعودية.
+أنشئ ميزانية شهرية مخصصة بناءً على البيانات الحقيقية التالية:
+
+الدخل الشهري الصافي: ${income} ريال
+أسلوب الإنفاق: ${styleLabel}
+الأهداف المالية: ${(goals as string[]).join('، ') || 'لم تُحدد'}
+
+المصاريف الثابتة (${totalFixed} ريال):
+${fixedBreakdown}
+
+الأقساط والاشتراكات (${totalInstallments} ريال):
+${installBreakdown}
+
+إجمالي الالتزامات: ${totalCommitted} ريال (${Math.round((totalCommitted / income) * 100)}% من الدخل)
+المتبقي للتوزيع: ${remaining} ريال
+
+التعليمات:
+1. الفئات الثابتة (سكن، سيارة، أقساط) يجب أن تعكس الأرقام الحقيقية المُدخلة بالضبط.
+2. وزّع الـ ${remaining} ريال المتبقي على: طعام، ادخار، ترفيه، وأي فئات تناسب الأهداف.
+3. ارفع نسبة الادخار إذا كان الهدف "save" أو "emergency" أو "home".
+4. مجموع الـ allocated لجميع الفئات يجب أن يساوي ${income} ريال تقريباً.
+
+أعد JSON فقط:
 {
   "categories": [
     { "id": "string", "name": "اسم عربي", "allocated": number, "spent": 0, "icon": "ionicons-name" }
   ]
 }
-اختر أيقونات Ionicons مناسبة مثل: home-outline, restaurant-outline, car-outline, heart-outline, trending-up-outline, gift-outline, phone-portrait-outline, school-outline`;
+أيقونات مقترحة: home-outline, restaurant-outline, car-outline, card-outline, refresh-circle-outline, trending-up-outline, wallet-outline, gift-outline, phone-portrait-outline, heart-outline`;
 
     const resp = await openai.chat.completions.create({
       model: 'gpt-5.6-luna',
