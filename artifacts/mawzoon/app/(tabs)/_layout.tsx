@@ -8,16 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export const GLASS_NAV_HEIGHT = 56;
 
+// 4 tabs — advisor accessed via home widget, rewards merged into tasks
 export const TABS = [
   { name: 'index',       label: 'الرئيسية'   },
   { name: 'commitments', label: 'الالتزامات' },
-  { name: 'advisor',     label: 'المستشار'   },
   { name: 'analysis',    label: 'التحليل'    },
   { name: 'tasks',       label: 'النقاط'     },
-  { name: 'rewards',     label: 'المكافآت'   },
 ];
 
-// Only on real iOS 26+ device — never web/Android
 function NativeTabLayout() {
   return (
     <NativeTabs>
@@ -29,10 +27,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: 'list.bullet.rectangle', selected: 'list.bullet.rectangle.fill' }} />
         <Label>الالتزامات</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="advisor">
-        <Icon sf={{ default: 'bubble.left.and.text.bubble.right', selected: 'bubble.left.and.text.bubble.right.fill' }} />
-        <Label>المستشار</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="analysis">
         <Icon sf={{ default: 'chart.bar.xaxis', selected: 'chart.bar.xaxis.ascending.badge.clock' }} />
         <Label>التحليل</Label>
@@ -41,20 +35,16 @@ function NativeTabLayout() {
         <Icon sf={{ default: 'star.circle', selected: 'star.circle.fill' }} />
         <Label>النقاط</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="rewards">
-        <Icon sf={{ default: 'gift', selected: 'gift.fill' }} />
-        <Label>المكافآت</Label>
-      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
 
 function GlassNavLayout() {
-  const insets    = useSafeAreaInsets();
-  const router    = useRouter();
-  const segments  = useSegments();
+  const insets   = useSafeAreaInsets();
+  const router   = useRouter();
+  const segments = useSegments();
   const activeTab = (segments[1] as string | undefined) ?? 'index';
-  const isIOS     = Platform.OS === 'ios';
+  const isIOS    = Platform.OS === 'ios';
 
   const navBottomPad = insets.bottom + 6;
   const navTotalH    = GLASS_NAV_HEIGHT + navBottomPad;
@@ -62,8 +52,6 @@ function GlassNavLayout() {
   return (
     <View style={styles.root}>
       <Slot />
-
-      {/* All 6 tabs always visible — each takes equal flex width */}
       <BlurView
         intensity={isIOS ? 72 : 55}
         tint="light"
@@ -105,7 +93,6 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#f7f5f0' },
-
   glass: {
     position: 'absolute',
     bottom: 0, left: 0, right: 0,
@@ -118,31 +105,23 @@ const styles = StyleSheet.create({
     elevation: 20,
     overflow: 'hidden',
   },
-
   navRow: {
     flex: 1,
-    flexDirection: 'row-reverse',   // RTL: الرئيسية on the right
+    flexDirection: 'row-reverse',
     alignItems: 'center',
     paddingHorizontal: 4,
   },
-
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pill: {
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
     paddingVertical: 6,
     borderRadius: 14,
     alignItems: 'center',
     width: '100%',
   },
   pillActive: { backgroundColor: '#212145' },
-
   navLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: 'Inter_500Medium',
     color: '#6a6a7a',
     textAlign: 'center',
