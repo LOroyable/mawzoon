@@ -231,8 +231,8 @@ export default function AiSetupScreen() {
         Array.from(goals),
       );
     }
-
-    router.replace('/(tabs)');
+    // Don't navigate manually — the auth guard in _layout.tsx watches
+    // setupComplete and redirects to /(tabs) after the state is committed.
   };
 
   const handleBack = () => (step > 1 ? setStep(s => s - 1) : router.back());
