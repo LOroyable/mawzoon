@@ -122,17 +122,23 @@ export default function HomeScreen() {
         >
           <View style={styles.heroBlobA} />
           <View style={styles.heroBlobB} />
+
+          {/* Streak widget — left side */}
+          <View style={styles.heroStreak}>
+            <Ionicons name="flame" size={16} color={P.peach} />
+            <Text style={styles.heroStreakNum}>{userProfile.streak}</Text>
+            <Text style={styles.heroStreakLabel}>يوم متتالي</Text>
+          </View>
+
+          {/* Income — right side */}
           <View style={styles.heroContent}>
             <Text style={styles.heroLabel}>دخلك الشهري</Text>
-            <Text style={styles.heroValue}>
-              {userProfile.monthlyIncome.toLocaleString('en-US')}
-              <Text style={styles.heroUnit}>  ر.س</Text>
-            </Text>
-          </View>
-          <View style={styles.heroStreak}>
-            <Text style={styles.heroStreakNum}>{userProfile.streak}</Text>
-            <Text style={styles.heroStreakLabel}>يوم</Text>
-            <Ionicons name="flame" size={14} color={P.peach} />
+            <View style={styles.heroValueRow}>
+              <Text style={styles.heroUnit}>ر.س</Text>
+              <Text style={styles.heroValue}>
+                {userProfile.monthlyIncome.toLocaleString('en-US')}
+              </Text>
+            </View>
           </View>
         </LinearGradient>
 
@@ -330,9 +336,13 @@ const styles = StyleSheet.create({
 
   // Hero pill
   heroPill: {
-    borderRadius: 24, padding: 20, flexDirection: 'row',
-    justifyContent: 'space-between', alignItems: 'center',
-    overflow: 'hidden', minHeight: 88,
+    borderRadius: 24,
+    paddingVertical: 22,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    overflow: 'hidden',
   },
   heroBlobA: {
     position: 'absolute', width: 140, height: 140, borderRadius: 70,
@@ -342,23 +352,46 @@ const styles = StyleSheet.create({
     position: 'absolute', width: 80, height: 80, borderRadius: 40,
     backgroundColor: 'rgba(255,255,255,0.06)', left: 40, bottom: -30,
   },
-  heroContent: { alignItems: 'flex-end', flex: 1 },
+  // Income (right side)
+  heroContent: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 6,
+  },
   heroLabel: {
-    fontSize: 11, fontFamily: 'Inter_400Regular',
-    color: 'rgba(255,255,255,0.75)', textAlign: 'right', marginBottom: 4,
+    fontSize: 12,
+    fontFamily: 'Inter_400Regular',
+    color: 'rgba(255,255,255,0.7)',
+  },
+  heroValueRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 6,
   },
   heroValue: {
-    fontSize: 30, fontFamily: 'Inter_700Bold',
-    color: '#ffffff', textAlign: 'right',
+    fontSize: 34,
+    fontFamily: 'Inter_700Bold',
+    color: '#ffffff',
+    lineHeight: 38,
   },
-  heroUnit: { fontSize: 14, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.8)' },
+  heroUnit: {
+    fontSize: 15,
+    fontFamily: 'Inter_500Medium',
+    color: 'rgba(255,255,255,0.8)',
+    paddingBottom: 4,
+  },
+  // Streak (left side)
   heroStreak: {
-    alignItems: 'center', gap: 2,
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 18,
+    marginLeft: 16,
   },
-  heroStreakNum:   { fontSize: 20, fontFamily: 'Inter_700Bold', color: '#fff' },
-  heroStreakLabel: { fontSize: 10, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.8)' },
+  heroStreakNum:   { fontSize: 22, fontFamily: 'Inter_700Bold', color: '#fff' },
+  heroStreakLabel: { fontSize: 10, fontFamily: 'Inter_400Regular', color: 'rgba(255,255,255,0.75)' },
 
   // Cards
   cardsScroll: { marginHorizontal: -18 },
