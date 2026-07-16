@@ -25,7 +25,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (!userProfile.setupComplete) {
-      router.replace('/login');
+      router.replace('/onboarding');
       return;
     }
     checkInToday();
