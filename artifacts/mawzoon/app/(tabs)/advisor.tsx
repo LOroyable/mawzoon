@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -56,8 +56,19 @@ export default function AdvisorScreen() {
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
   const [input,    setInput]    = useState('');
   const [busy,     setBusy]     = useState(false);
-  const listRef = useRef<FlatList>(null);
-  const msgIdRef = useRef(0);
+  const listRef    = useRef<FlatList>(null);
+  const msgIdRef   = useRef(0);
+  const abortRef   = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+
+  // Cancel any in-flight request when the screen unmounts
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const nextId = () => String(++msgIdRef.current);
 
@@ -66,6 +77,11 @@ export default function AdvisorScreen() {
     if (!trimmed || busy) return;
     setInput('');
     setBusy(true);
+
+    // Cancel any previous in-flight request
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
 
     const userMsg: Message = { id: nextId(), role: 'user', content: trimmed };
     const assistantId = nextId();
@@ -84,6 +100,7 @@ export default function AdvisorScreen() {
         `${API_BASE_URL}/ai/chat`,
         { messages: history, profile: userProfile, commitments },
         (chunk) => {
+          if (!mountedRef.current) return;
           setMessages(prev =>
             prev.map(m =>
               m.id === assistantId
@@ -92,8 +109,10 @@ export default function AdvisorScreen() {
             ),
           );
         },
+        ctrl.signal,
       );
-    } catch {
+    } catch (err: any) {
+      if (!mountedRef.current || err?.name === 'AbortError') return;
       setMessages(prev =>
         prev.map(m =>
           m.id === assistantId
@@ -102,6 +121,7 @@ export default function AdvisorScreen() {
         ),
       );
     } finally {
+      if (!mountedRef.current) return;
       setMessages(prev =>
         prev.map(m =>
           m.id === assistantId ? { ...m, streaming: false } : m,

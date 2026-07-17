@@ -12,11 +12,13 @@ export async function streamSSE(
   url: string,
   body: object,
   onChunk: (text: string) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
 
   if (!resp.ok) {
