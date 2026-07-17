@@ -174,6 +174,75 @@ export default function CommitmentsScreen() {
             <Text style={styles.emptyText}>أضف أقساطك واشتراكاتك لتتبعها بسهولة</Text>
           </View>
         )}
+
+        {/* ── Future Vision: Auto-link ─────────────────────────────────── */}
+        <View style={styles.futureSection}>
+          {/* Header row */}
+          <View style={styles.futureSectionHeader}>
+            <View style={styles.futureBadge}>
+              <View style={styles.futureBadgeDot} />
+              <Text style={styles.futureBadgeText}>قريباً</Text>
+            </View>
+            <Text style={styles.futureSectionTitle}>الربط التلقائي</Text>
+          </View>
+
+          <Text style={styles.futureDesc}>
+            نهدف مستقبلاً لربط موزون مباشرةً بحساباتك في تابي وتمارا، وقراءة فواتير المشتريات تلقائياً، دون أي إدخال يدوي.
+          </Text>
+
+          {/* Provider cards */}
+          <View style={styles.providerRow}>
+
+            {/* تابي */}
+            <View style={styles.providerCard}>
+              <View style={[styles.providerIconWrap, { backgroundColor: '#fff0eb' }]}>
+                <Text style={styles.providerInitial}>T</Text>
+              </View>
+              <Text style={styles.providerName}>تابي</Text>
+              <Text style={styles.providerSub}>Tabby</Text>
+              <View style={[styles.providerStatus, { backgroundColor: '#fff0eb' }]}>
+                <View style={[styles.providerStatusDot, { backgroundColor: '#d8673d' }]} />
+                <Text style={[styles.providerStatusText, { color: '#d8673d' }]}>قريباً</Text>
+              </View>
+            </View>
+
+            {/* تمارا */}
+            <View style={styles.providerCard}>
+              <View style={[styles.providerIconWrap, { backgroundColor: '#eef7f0' }]}>
+                <Text style={[styles.providerInitial, { color: '#2d7a47' }]}>T</Text>
+              </View>
+              <Text style={styles.providerName}>تمارا</Text>
+              <Text style={styles.providerSub}>Tamara</Text>
+              <View style={[styles.providerStatus, { backgroundColor: '#eef7f0' }]}>
+                <View style={[styles.providerStatusDot, { backgroundColor: '#2d7a47' }]} />
+                <Text style={[styles.providerStatusText, { color: '#2d7a47' }]}>قريباً</Text>
+              </View>
+            </View>
+
+            {/* المشتريات */}
+            <View style={styles.providerCard}>
+              <View style={[styles.providerIconWrap, { backgroundColor: '#f0eeff' }]}>
+                <Ionicons name="bag-outline" size={20} color="#504E76" />
+              </View>
+              <Text style={styles.providerName}>المشتريات</Text>
+              <Text style={styles.providerSub}>Open Banking</Text>
+              <View style={[styles.providerStatus, { backgroundColor: '#f0eeff' }]}>
+                <View style={[styles.providerStatusDot, { backgroundColor: '#504E76' }]} />
+                <Text style={[styles.providerStatusText, { color: '#504E76' }]}>قريباً</Text>
+              </View>
+            </View>
+
+          </View>
+
+          {/* Bottom note */}
+          <View style={styles.futureNote}>
+            <Ionicons name="shield-checkmark-outline" size={13} color="#a3b565" />
+            <Text style={styles.futureNoteText}>
+              سيتم الربط عبر واجهات Open Banking المعتمدة من ساما مع ضمان الخصوصية الكاملة
+            </Text>
+          </View>
+        </View>
+
       </ScrollView>
 
       {/* ── FAB ─────────────────────────────────────────────────────── */}
@@ -425,6 +494,125 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     color: '#9a9aaa',
     textAlign: 'center',
+  },
+
+  // Future vision section
+  futureSection: {
+    marginTop: 8,
+    marginBottom: 8,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#C4C3E360',
+    borderStyle: 'dashed',
+    padding: 18,
+    gap: 14,
+    backgroundColor: '#fdfcff',
+  },
+  futureSectionHeader: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 10,
+  },
+  futureSectionTitle: {
+    fontSize: 16,
+    fontFamily: 'Inter_700Bold',
+    color: '#212145',
+    textAlign: 'right',
+    flex: 1,
+  },
+  futureBadge: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#504E7615',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#504E7630',
+  },
+  futureBadgeDot: {
+    width: 6, height: 6, borderRadius: 3,
+    backgroundColor: '#504E76',
+  },
+  futureBadgeText: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: '#504E76',
+  },
+  futureDesc: {
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    color: '#666',
+    textAlign: 'right',
+    lineHeight: 21,
+  },
+  providerRow: {
+    flexDirection: 'row-reverse',
+    gap: 10,
+  },
+  providerCard: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 12,
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#ece9e4',
+  },
+  providerIconWrap: {
+    width: 44, height: 44, borderRadius: 22,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  providerInitial: {
+    fontSize: 18,
+    fontFamily: 'Inter_700Bold',
+    color: '#d8673d',
+  },
+  providerName: {
+    fontSize: 13,
+    fontFamily: 'Inter_700Bold',
+    color: '#212145',
+    textAlign: 'center',
+  },
+  providerSub: {
+    fontSize: 10,
+    fontFamily: 'Inter_400Regular',
+    color: '#999',
+    textAlign: 'center',
+  },
+  providerStatus: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    marginTop: 2,
+  },
+  providerStatusDot: {
+    width: 5, height: 5, borderRadius: 3,
+  },
+  providerStatusText: {
+    fontSize: 10,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  futureNote: {
+    flexDirection: 'row-reverse',
+    alignItems: 'flex-start',
+    gap: 6,
+    backgroundColor: '#f4f8ec',
+    borderRadius: 10,
+    padding: 10,
+  },
+  futureNoteText: {
+    flex: 1,
+    fontSize: 11,
+    fontFamily: 'Inter_400Regular',
+    color: '#5a6e30',
+    textAlign: 'right',
+    lineHeight: 17,
   },
 
   // FAB
